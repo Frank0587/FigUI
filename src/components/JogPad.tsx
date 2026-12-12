@@ -1167,6 +1167,7 @@ export function JogPad() {
             )
           })()}
         </div>
+        <Ina226Readings />
         <div className="flex flex-col p-3 gap-3">
 
           <div className="flex items-center gap-2">
@@ -1246,27 +1247,18 @@ function LaserModeNote() {
   )
 }
 
-export function SpindlePanel({ className, isTablet }: { className?: string; isTablet?: boolean }) {
+function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
   const connected = useMachineStore(s => s.connected)
-  const status = useMachineStore(s => s.status)
-  const controllerSettings = useMachineStore(s => s.controllerSettings)
-  const spindleMin = controllerSettings.spindleMin ?? 0
-  const spindleMax = controllerSettings.spindleMax
-  const laserMode = controllerSettings.laserMode === true
-
-  const [ina226Measurement, setIna226Measurement] = useState<{ current: number; voltage: number } | null>(null)
-  const [ina226State, setIna226State] = useState<'waiting' | 'available' | 'unavailable' | 'error'>('waiting')
-  const [ina226Error, setIna226Error] = useState('')
-  const [spindleTarget, setSpindleTarget] = useState(24000)
-  const [selectedSpindlePreset, setSelectedSpindlePreset] = useState<number | null>(null)
-  const [spindleOverrideState, setSpindleOverrideState] = useState<'on' | 'off' | null>(null)
+  const [measurement, setMeasurement] = useState<{ current: number; voltage: number } | null>(null)
+  const [state, setState] = useState<'waiting' | 'available' | 'unavailable' | 'error'>('waiting')
+  const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
     let active = true
     let timeout: number | undefined
-    setIna226Measurement(null)
-    setIna226Error('')
-    setIna226State('waiting')
+    setMeasurement(null)
+    setErrorMessage('')
+    setState('waiting')
     if (!connected) return () => { active = false }
 
     const pollMeasurement = async () => {
@@ -1275,18 +1267,18 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
         if (!active) return
         const result = parseIna226Response(response)
         if (result.available) {
-          setIna226Measurement(result.measurement)
-          setIna226State('available')
+          setMeasurement(result.measurement)
+          setState('available')
         } else {
-          setIna226Measurement(null)
-          setIna226State('unavailable')
+          setMeasurement(null)
+          setState('unavailable')
         }
-        setIna226Error('')
+        setErrorMessage('')
       } catch (error) {
         if (!active) return
-        setIna226Measurement(null)
-        setIna226Error(error instanceof Error ? error.message : String(error))
-        setIna226State('error')
+        setMeasurement(null)
+        setErrorMessage(error instanceof Error ? error.message : String(error))
+        setState('error')
       } finally {
         if (active) timeout = window.setTimeout(pollMeasurement, 1000)
       }
@@ -1298,6 +1290,57 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
       if (timeout !== undefined) window.clearTimeout(timeout)
     }
   }, [connected])
+
+  return (
+    <>
+      <div className={`grid grid-cols-2 ${isTablet ? 'gap-2 px-3 pt-3' : 'gap-3 px-4 pt-3'}`}>
+        {[
+          {
+            label: __uiText("components.JogPad.current.1", "Current"),
+            value: measurement?.current,
+            unit: 'A',
+          },
+          {
+            label: __uiText("components.JogPad.voltage.1", "Voltage"),
+            value: measurement?.voltage,
+            unit: 'V',
+          },
+        ].map(reading => (
+          <div key={reading.unit} className="min-w-0 rounded-lg border border-border bg-elevated px-3 py-2">
+            <div className="text-sm text-text-muted">{reading.label}</div>
+            <div className="flex items-baseline gap-1">
+              <strong className="truncate font-mono text-xl text-text-primary">
+                {reading.value == null ? '—' : reading.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </strong>
+              <span className="text-sm text-text-dim">{reading.unit}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      {state === 'unavailable' && (
+        <div className="px-4 pt-2 text-sm text-text-muted" role="status">
+          {__uiText("components.JogPad.ina226_unavailable.1", "INA226 unavailable")}
+        </div>
+      )}
+      {state === 'error' && (
+        <div className="px-4 pt-2 text-sm text-danger" role="alert">
+          {formatUi(__uiText("components.JogPad.ina226_query_failed.1", "INA226 query failed: {error}"), { error: errorMessage })}
+        </div>
+      )}
+    </>
+  )
+}
+
+export function SpindlePanel({ className, isTablet }: { className?: string; isTablet?: boolean }) {
+  const status = useMachineStore(s => s.status)
+  const controllerSettings = useMachineStore(s => s.controllerSettings)
+  const spindleMin = controllerSettings.spindleMin ?? 0
+  const spindleMax = controllerSettings.spindleMax
+  const laserMode = controllerSettings.laserMode === true
+
+  const [spindleTarget, setSpindleTarget] = useState(24000)
+  const [selectedSpindlePreset, setSelectedSpindlePreset] = useState<number | null>(null)
+  const [spindleOverrideState, setSpindleOverrideState] = useState<'on' | 'off' | null>(null)
 
   const spindlePresetValues = buildSpindlePresets(spindleMin, spindleMax)
   const controllerSpindleActive = status.spindleRunning ?? status.spindle > 0
@@ -1355,40 +1398,7 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
           )
         })()}
       </div>
-      <div className={`grid grid-cols-2 ${isTablet ? 'gap-2 px-3 pt-3' : 'gap-3 px-4 pt-3'}`}>
-        {[
-          {
-            label: __uiText("components.JogPad.current.1", "Current"),
-            value: ina226Measurement?.current,
-            unit: 'A',
-          },
-          {
-            label: __uiText("components.JogPad.voltage.1", "Voltage"),
-            value: ina226Measurement?.voltage,
-            unit: 'V',
-          },
-        ].map(reading => (
-          <div key={reading.unit} className="min-w-0 rounded-lg border border-border bg-elevated px-3 py-2">
-            <div className="text-sm text-text-muted">{reading.label}</div>
-            <div className="flex items-baseline gap-1">
-              <strong className="truncate font-mono text-xl text-text-primary">
-                {reading.value == null ? '—' : reading.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </strong>
-              <span className="text-sm text-text-dim">{reading.unit}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-      {ina226State === 'unavailable' && (
-        <div className="px-4 pt-2 text-sm text-text-muted" role="status">
-          {__uiText("components.JogPad.ina226_unavailable.1", "INA226 unavailable")}
-        </div>
-      )}
-      {ina226State === 'error' && (
-        <div className="px-4 pt-2 text-sm text-danger" role="alert">
-          {formatUi(__uiText("components.JogPad.ina226_query_failed.1", "INA226 query failed: {error}"), { error: ina226Error })}
-        </div>
-      )}
+      <Ina226Readings isTablet={isTablet} />
       <div className={`flex flex-col p-3 ${isTablet ? 'gap-2' : 'gap-3'}`}>
 
           <div className="flex items-center gap-2">
