@@ -4,6 +4,11 @@
 		{
 			"type": "npm",
 			"script": "build:esp32",
+			"options": {
+				"env": {
+					"VITE_FIGUI_LOCALE": "de"
+				}
+			},
 			"group": {
 				"kind": "build",
 				"isDefault": true
