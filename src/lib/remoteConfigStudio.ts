@@ -171,6 +171,11 @@ export function createStudioLoader(
   };
 }
 
+const loadLocalSd = createStudioLoader(
+  __CONFIG_STUDIO_BUILD__,
+  "/sd/ui/config-studio/",
+);
+
 const loadRemote = createStudioLoader(
   __CONFIG_STUDIO_BUILD__,
   "https://figamore.github.io/FigUI/config-studio/",
@@ -179,5 +184,5 @@ const loadRemote = createStudioLoader(
 export function loadConfigStudio(): Promise<ConfigStudioModule> {
   // Vite removes this branch (including Studio's code and CSS) in production.
   if (import.meta.env.DEV) return import("../config-studio");
-  return loadRemote();
+  return loadLocalSd().catch(() => loadRemote());
 }
