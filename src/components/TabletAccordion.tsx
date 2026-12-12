@@ -207,7 +207,7 @@ export function TabletAccordion({
               className="panel-header text-left font-bold cursor-pointer flex justify-between items-center text-xl py-4"
               onClick={() => setExpanded('controls')}
             >
-              <span className="uppercase tracking-wide">{hasSpindle ? __uiText("components.TabletAccordion.spindle_overrides.1", "Spindle & Overrides") : __uiText("components.TabletAccordion.overrides.1", "Overrides")}</span>
+              <span className="uppercase tracking-wide">{hasSpindle ? __uiText("components.TabletAccordion.spindle_overrides.1", "Hot Wire & Overrides") : __uiText("components.TabletAccordion.overrides.1", "Overrides")}</span>
               <ChevronRight size={22} />
             </button>
           )}
@@ -217,7 +217,7 @@ export function TabletAccordion({
                 className="panel-header flex justify-between items-center border-b border-border cursor-pointer hover:text-text-primary shrink-0 text-xl py-3"
                 onClick={() => setExpanded('visualizer')}
               >
-                <span className="uppercase tracking-wide">{hasSpindle ? __uiText("components.TabletAccordion.spindle_overrides.2", "Spindle & Overrides") : __uiText("components.TabletAccordion.overrides.2", "Overrides")}</span>
+                <span className="uppercase tracking-wide">{hasSpindle ? __uiText("components.TabletAccordion.spindle_overrides.2", "Hot Wire & Overrides") : __uiText("components.TabletAccordion.overrides.2", "Overrides")}</span>
                 <ChevronDown size={22} />
               </button>
               <div className="flex-1 overflow-y-auto flex flex-col gap-0 p-0">

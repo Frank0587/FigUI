@@ -28,6 +28,10 @@ const MM_FEED_PRESETS = [50, 100, 200, 500, 1000, 2000, 3000] as const
 const IN_FEED_PRESETS = [5, 10, 20, 50, 100, 200, 300] as const
 const JOB_HIDE_DELAY_MS = 700
 
+function voltUnitLabel() {
+  return __uiText("components.JogPad.volt_unit.1", "Volt")
+}
+
 const RING_OPACITY = [0.12, 0.22, 0.35, 0.50]
 
 const AX_COLOR: Record<string, string> = {
@@ -1147,7 +1151,7 @@ export function JogPad() {
 
       {spindleMax ? <div className="panel flex flex-col">
         <div className="panel-header">
-          <span className='text-lg font-bold'>{__uiText("components.JogPad.spindle.1", "Spindle")}</span>
+          <span className='text-lg font-bold'>{__uiText("components.JogPad.spindle.1", "Hot Wire")}</span>
           {(() => {
             const actualRpm = Math.round(status.spindle * status.spindleOverride / 100)
             return (
@@ -1159,7 +1163,7 @@ export function JogPad() {
                 {spindleActive && (
                   <div className="w-1.5 h-1.5 rounded-full bg-ok animate-pulse" />
                 )}
-                {spindleActive ? `${actualRpm} RPM` : __uiText("components.JogPad.stopped.1", "STOPPED")}
+                {spindleActive ? `${actualRpm} ${voltUnitLabel()}` : __uiText("components.JogPad.stopped.1", "STOPPED")}
                 {spindleActive && status.spindleOverride !== 100 && (
                   <span className="opacity-60">(cmd: {status.spindle})</span>
                 )}
@@ -1171,7 +1175,7 @@ export function JogPad() {
         <div className="flex flex-col p-3 gap-3">
 
           <div className="flex items-center gap-2">
-            <span className="text-base text-text-muted font-medium shrink-0">RPM</span>
+            <span className="text-base text-text-muted font-medium shrink-0">{voltUnitLabel()}</span>
             <SpindleRpmInput
               value={spindleTarget}
               onChange={value => {
@@ -1190,7 +1194,7 @@ export function JogPad() {
                   setSpindleTarget(rpm)
                   setSelectedSpindlePreset(rpm)
                   if (spindleActive) {
-                    if (sendControlLine(`M3 S${rpm}`, 'Spindle')) sendRealtime(0x99)
+                    if (sendControlLine(`M3 S${rpm}`, 'Hot Wire')) sendRealtime(0x99)
                   }
                 }}
                 className={`btn py-2 text-lg font-medium justify-center ${
@@ -1210,24 +1214,24 @@ export function JogPad() {
           {spindleActive ? (
             <button
               onClick={() => {
-                if (sendControlLine('M5', 'Spindle stop')) setSpindleOverrideState('off')
+                if (sendControlLine('M5', 'Hot Wire off')) setSpindleOverrideState('off')
               }}
               className="btn w-full justify-center bg-danger/20 hover:bg-danger/30 text-danger border-danger/50"
             >
               <Square className="w-3.5 h-3.5 shrink-0 fill-current" />
-              {__uiText("components.JogPad.stop_spindle.1", "Stop Spindle")}
+              {__uiText("components.JogPad.stop_spindle.1", "Hot Wire off")}
             </button>
           ) : laserMode ? (
             <LaserModeNote />
           ) : (
             <button
               onClick={() => {
-                if (sendControlLine(`M3 S${spindleTarget}`, 'Spindle')) setSpindleOverrideState('on')
+                if (sendControlLine(`M3 S${spindleTarget}`, 'Hot Wire')) setSpindleOverrideState('on')
               }}
               className="btn w-full gap-1.5 justify-center bg-ok/20 hover:bg-ok/30 text-ok border-ok/50"
             >
               <Play className="w-3.5 h-3.5 shrink-0 fill-current" />
-              {__uiText("components.JogPad.start_spindle_cw.1", "Start Spindle (CW)")}
+              {__uiText("components.JogPad.start_spindle_cw.1", "Hot Wire on")}
             </button>
           )}
 
@@ -1390,7 +1394,7 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
               {spindleActive && (
                 <div className="w-1.5 h-1.5 rounded-full bg-ok animate-pulse" />
               )}
-              {spindleActive ? `${actualRpm} RPM` : __uiText("components.JogPad.stopped.2", "STOPPED")}
+              {spindleActive ? `${actualRpm} ${voltUnitLabel()}` : __uiText("components.JogPad.stopped.2", "STOPPED")}
               {spindleActive && status.spindleOverride !== 100 && (
                 <span className="opacity-60">(cmd: {status.spindle})</span>
               )}
@@ -1402,7 +1406,7 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
       <div className={`flex flex-col p-3 ${isTablet ? 'gap-2' : 'gap-3'}`}>
 
           <div className="flex items-center gap-2">
-            <span className={`${isTablet ? 'text-base' : 'text-base'} text-text-muted font-medium shrink-0`}>RPM</span>
+            <span className={`${isTablet ? 'text-base' : 'text-base'} text-text-muted font-medium shrink-0`}>{voltUnitLabel()}</span>
             <SpindleRpmInput
               value={spindleTarget}
               onChange={value => {
@@ -1421,7 +1425,7 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
                   setSpindleTarget(rpm)
                   setSelectedSpindlePreset(rpm)
                   if (spindleActive) {
-                    if (sendControlLine(`M3 S${rpm}`, 'Spindle')) sendRealtime(0x99)
+                    if (sendControlLine(`M3 S${rpm}`, 'Hot Wire')) sendRealtime(0x99)
                   }
                 }}
                 className={`btn font-medium justify-center ${isTablet ? 'text-lg py-2' : 'text-base py-2'} ${
@@ -1441,24 +1445,24 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
           {spindleActive ? (
             <button
               onClick={() => {
-                if (sendControlLine('M5', 'Spindle stop')) setSpindleOverrideState('off')
+                if (sendControlLine('M5', 'Hot Wire off')) setSpindleOverrideState('off')
               }}
               className={`btn w-full justify-center bg-danger/20 hover:bg-danger/30 text-danger border-danger/50 ${isTablet ? 'h-12 text-lg' : ''}`}
             >
               <Square className={`${isTablet ? 'w-4 h-4' : 'w-3.5 h-3.5'} shrink-0 fill-current`} />
-              {__uiText("components.JogPad.stop_spindle.2", "Stop Spindle")}
+              {__uiText("components.JogPad.stop_spindle.2", "Hot Wire off")}
             </button>
           ) : laserMode ? (
             <LaserModeNote />
           ) : (
             <button
               onClick={() => {
-                if (sendControlLine(`M3 S${spindleTarget}`, 'Spindle')) setSpindleOverrideState('on')
+                if (sendControlLine(`M3 S${spindleTarget}`, 'Hot Wire')) setSpindleOverrideState('on')
               }}
               className={`btn w-full gap-1.5 justify-center bg-ok/20 hover:bg-ok/30 text-ok border-ok/50 ${isTablet ? 'h-12 text-lg' : ''}`}
             >
               <Play className={`${isTablet ? 'w-4 h-4' : 'w-3.5 h-3.5'} shrink-0 fill-current`} />
-              {__uiText("components.JogPad.start_spindle_cw.2", "Start Spindle (CW)")}
+              {__uiText("components.JogPad.start_spindle_cw.2", "Hot Wire on")}
             </button>
           )}
 

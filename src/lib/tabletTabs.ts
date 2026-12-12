@@ -46,7 +46,7 @@ export function buildFullTabletTabs(
     ...(hasManualATC ? [{ id: 'tooling' as const, label: __uiText("lib.tabletTabs.tooling.2", "Tooling"), Icon: Wrench }] : []),
     ...(hasProbingInput ? [{ id: 'probing' as const, label: __uiText("lib.tabletTabs.probing.2", "Probing"), Icon: Target }] : []),
     { id: 'terminal', label: __uiText("lib.tabletTabs.terminal.2", "Terminal"), Icon: TerminalSquare },
-    ...(hasSpindle ? [{ id: 'spindle' as const, label: __uiText("lib.tabletTabs.spindle.1", "Spindle"), Icon: Power }] : []),
+    ...(hasSpindle ? [{ id: 'spindle' as const, label: __uiText("lib.tabletTabs.spindle.1", "Hot Wire"), Icon: Power }] : []),
     { id: 'overrides', label: __uiText("lib.tabletTabs.overrides.1", "Overrides"), Icon: Sliders },
     { id: 'plugins', label: __uiText("lib.tabletTabs.plugins.2", "Plugins"), Icon: Puzzle },
   ]

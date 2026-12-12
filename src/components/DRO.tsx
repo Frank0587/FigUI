@@ -573,7 +573,7 @@ export function DRO({
         <div className="flex items-center gap-1.5">
           <span>S</span>
           <span className="text-text-primary">{status.spindle}</span>
-          <span className={`text-text-dim ${isTablet ? 'text-base' : 'text-sm'}`}>rpm</span>
+          <span className={`text-text-dim ${isTablet ? 'text-base' : 'text-sm'}`}>{__uiText("components.DRO.volt_unit.1", "Volt")}</span>
         </div>
       </div>
 
@@ -598,7 +598,7 @@ const MODE_TOOLTIPS: Record<string, string> = {
   G40: __uiText("components.DRO.mode_tooltip.31", "Cutter comp off"), G41: __uiText("components.DRO.mode_tooltip.32", "Cutter comp left"), G42: __uiText("components.DRO.mode_tooltip.33", "Cutter comp right"),
   'G43.1': __uiText("components.DRO.mode_tooltip.34", "Tool length applied"), G49: __uiText("components.DRO.mode_tooltip.35", "Tool length cancel"),
   M0: __uiText("components.DRO.mode_tooltip.36", "Program pause"), M1: __uiText("components.DRO.mode_tooltip.37", "Optional pause"), M2: __uiText("components.DRO.mode_tooltip.38", "Program end"), M30: __uiText("components.DRO.mode_tooltip.39", "Program end + rewind"),
-  M3: __uiText("components.DRO.mode_tooltip.40", "Spindle CW"), M4: __uiText("components.DRO.mode_tooltip.41", "Spindle CCW"), M5: __uiText("components.DRO.mode_tooltip.42", "Spindle off"),
+  M3: __uiText("components.DRO.mode_tooltip.40", "Hot Wire on"), M4: __uiText("components.DRO.mode_tooltip.41", "Hot Wire on"), M5: __uiText("components.DRO.mode_tooltip.42", "Hot Wire off"),
   M7: __uiText("components.DRO.mode_tooltip.43", "Mist coolant"), M8: __uiText("components.DRO.mode_tooltip.44", "Flood coolant"), M9: __uiText("components.DRO.mode_tooltip.45", "Coolant off"),
 }
 
