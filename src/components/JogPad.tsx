@@ -26,7 +26,9 @@ const MM_RING_STEPS = [0.1, 1, 10, 100] as const
 const IN_RING_STEPS = [0.001, 0.01, 0.1, 1] as const
 const RADII = [22, 40, 56, 74, 94] as const
 const DEFAULT_HOT_WIRE_MAX_VOLTS = 24
+const DEFAULT_HOT_WIRE_INITIAL_VOLTS = DEFAULT_HOT_WIRE_MAX_VOLTS / 2
 const HOT_WIRE_VOLT_STEP = 0.1
+const HOT_WIRE_BUTTON_STEP = 0.5
 const MM_FEED_PRESETS = [50, 100, 200, 500, 1000, 2000, 3000] as const
 const IN_FEED_PRESETS = [5, 10, 20, 50, 100, 200, 300] as const
 const JOB_HIDE_DELAY_MS = 700
@@ -163,84 +165,80 @@ function getHotWireMaxVolts(configuredMax?: number) {
     : DEFAULT_HOT_WIRE_MAX_VOLTS
 }
 
-function buildHotWirePresets(max: number): number[] {
-  if (max === 0) return [0]
-  const raw = [max / 4, max / 2, (max * 3) / 4, max]
-  return [...new Set(raw.map(value => clamp(
-    Math.round(value / HOT_WIRE_VOLT_STEP) * HOT_WIRE_VOLT_STEP,
-    0,
-    max,
-  )))]
-}
-
-interface HotWireVoltageInputProps {
+interface HotWireVoltageControlProps {
   value: number
   max: number
   onChange: (value: number) => void
-  onEnter: (value: number) => void
-  className: string
+  onCommit: (value: number) => void
+  isTablet?: boolean
 }
 
-function HotWireVoltageInput({ value, max, onChange, onEnter, className }: HotWireVoltageInputProps) {
-  const [draft, setDraft] = useState(value.toFixed(1))
-  const [editing, setEditing] = useState(false)
-  const cancelBlurRef = useRef(false)
-  const enterCommitRef = useRef(false)
+function HotWireVoltageControl({ value, max, onChange, onCommit, isTablet }: HotWireVoltageControlProps) {
+  const sliderChangedRef = useRef(false)
+  const fillPercent = max > 0 ? (clamp(value, 0, max) / max) * 100 : 0
+  const color = value > max / 2 ? 'var(--ok)' : value < max / 2 ? 'var(--warn)' : 'var(--accent)'
 
-  useEffect(() => {
-    if (!editing) setDraft(value.toFixed(1))
-  }, [value, editing])
-
-  function commit() {
-    if (cancelBlurRef.current) {
-      cancelBlurRef.current = false
-      enterCommitRef.current = false
-      setDraft(value.toFixed(1))
-      setEditing(false)
-      return
-    }
-
-    const parsed = draft.trim() === '' ? Number.NaN : Number(draft)
-    const bounded = Number.isFinite(parsed) ? clamp(parsed, 0, max) : value
-    const stepped = Math.round(bounded / HOT_WIRE_VOLT_STEP) * HOT_WIRE_VOLT_STEP
-    const next = clamp(stepped, 0, max)
-    const shouldSend = enterCommitRef.current && next !== value
-    enterCommitRef.current = false
+  function adjustBy(delta: number) {
+    const next = Number(clamp(value + delta, 0, max).toFixed(1))
+    if (next === value) return
     onChange(next)
-    setDraft(next.toFixed(1))
-    setEditing(false)
-    if (shouldSend) onEnter(next)
+    onCommit(next)
+  }
+
+  function commitSlider(next: number) {
+    if (!sliderChangedRef.current) return
+    sliderChangedRef.current = false
+    onCommit(next)
   }
 
   return (
-    <input
-      type="number"
-      value={draft}
-      min={0}
-      max={max}
-      onFocus={e => {
-        setEditing(true)
-        setDraft(value.toFixed(1))
-        e.currentTarget.select()
-      }}
-      onChange={e => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={e => {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          enterCommitRef.current = true
-          e.currentTarget.blur()
-        }
-        if (e.key === 'Escape') {
-          cancelBlurRef.current = true
-          setDraft(value.toFixed(1))
-          e.currentTarget.blur()
-        }
-      }}
-      step={HOT_WIRE_VOLT_STEP}
-      className={className}
-      placeholder="0.0"
-    />
+    <>
+      <div aria-hidden="true" className={`shrink-0 ${isTablet ? 'w-12 h-12' : 'w-6 h-6'}`} />
+      <button
+        type="button"
+        title="-0.5 V"
+        disabled={value <= 0}
+        onClick={() => adjustBy(-HOT_WIRE_BUTTON_STEP)}
+        className={`${isTablet ? 'w-12 h-12 rounded-lg text-2xl' : 'w-6 h-6 rounded text-base'} border border-border text-text-muted hover:text-text-primary hover:bg-elevated flex items-center justify-center leading-none disabled:opacity-40`}
+      >
+        −
+      </button>
+      <div className={`flex-1 flex items-center min-w-0 ${isTablet ? 'gap-3' : 'gap-1.5'}`}>
+        <div className={`relative flex-1 min-w-0 bg-elevated rounded-full overflow-hidden focus-within:ring-2 focus-within:ring-accent/50 ${isTablet ? 'h-6' : 'h-3'}`}>
+          <div
+            className="h-full rounded-full transition-all"
+            style={{ width: `${fillPercent}%`, background: color }}
+          />
+          <input
+            type="range"
+            aria-label={voltUnitLabel()}
+            aria-valuetext={`${value.toFixed(1)} ${voltUnitLabel()}`}
+            min={0}
+            max={max}
+            step={HOT_WIRE_VOLT_STEP}
+            value={value}
+            onChange={e => {
+              const next = Number(clamp(Number(e.currentTarget.value), 0, max).toFixed(1))
+              sliderChangedRef.current = true
+              onChange(next)
+            }}
+            onPointerUp={e => commitSlider(Number(e.currentTarget.value))}
+            onKeyUp={e => commitSlider(Number(e.currentTarget.value))}
+            className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+          />
+        </div>
+        <span className={`font-mono text-center shrink-0 ${isTablet ? 'text-xl w-20' : 'text-base w-10'}`} style={{ color }}>{value.toFixed(1)}</span>
+      </div>
+      <button
+        type="button"
+        title="+0.5 V"
+        disabled={value >= max}
+        onClick={() => adjustBy(HOT_WIRE_BUTTON_STEP)}
+        className={`${isTablet ? 'w-12 h-12 rounded-lg text-2xl' : 'w-6 h-6 rounded text-base'} border border-border text-text-muted hover:text-text-primary hover:bg-elevated flex items-center justify-center leading-none disabled:opacity-40`}
+      >
+        +
+      </button>
+    </>
   )
 }
 
@@ -952,8 +950,7 @@ export function JogPad() {
   const setActiveStepJog = useMachineStore(s => s.setActiveStepJog)
   const fineJog = useMachineStore(s => s.fineJog)
   const setFineJog = useMachineStore(s => s.setFineJog)
-  const [spindleTarget, setSpindleTarget] = useState(DEFAULT_HOT_WIRE_MAX_VOLTS)
-  const [selectedSpindlePreset, setSelectedSpindlePreset] = useState<number | null>(null)
+  const [spindleTarget, setSpindleTarget] = useState(DEFAULT_HOT_WIRE_INITIAL_VOLTS)
   const [spindleOverrideState, setSpindleOverrideState] = useState<'on' | 'off' | null>(null)
   const [xyFeed, setXyFeed] = useState(() => loadPersistedJogFeed('jog.xyFeed', 1000))
   const [zFeed, setZFeed]   = useState(() => loadPersistedJogFeed('jog.zFeed', 200))
@@ -977,7 +974,6 @@ export function JogPad() {
   const xyFeedPresetValues = buildLimitedFeedPresets(linearFeedPresetValues, xyFeedMax)
   const zFeedPresetValues = buildLimitedFeedPresets(linearFeedPresetValues, zFeedMax)
   const abcFeedPresetValues = buildLimitedFeedPresets(MM_FEED_PRESETS, abcFeedMax)
-  const spindlePresetValues = buildHotWirePresets(hotWireMaxVolts)
   const controllerSpindleActive = status.spindleRunning ?? status.spindle > 0
   const spindleActive = spindleOverrideState === 'off'
     ? false
@@ -1021,8 +1017,8 @@ export function JogPad() {
   }, [abcFeedMax])
 
   useEffect(() => {
-    setSpindleTarget(prev => prev === DEFAULT_HOT_WIRE_MAX_VOLTS && hotWireMaxVolts !== DEFAULT_HOT_WIRE_MAX_VOLTS
-      ? hotWireMaxVolts
+    setSpindleTarget(prev => prev === DEFAULT_HOT_WIRE_INITIAL_VOLTS && hotWireMaxVolts !== DEFAULT_HOT_WIRE_MAX_VOLTS
+      ? hotWireMaxVolts / 2
       : clamp(prev, 0, hotWireMaxVolts))
   }, [hotWireMaxVolts])
 
@@ -1191,42 +1187,17 @@ export function JogPad() {
         <Ina226Readings />
         <div className="flex flex-col p-3 gap-3">
 
-          <div className="flex items-center gap-2">
-            <span className="text-base text-text-muted font-medium shrink-0">{voltUnitLabel()}</span>
-            <HotWireVoltageInput
+          <div className="flex items-center gap-1.5">
+            <span className="text-text-muted font-medium text-lg w-20 shrink-0">{voltUnitLabel()}</span>
+            <HotWireVoltageControl
               value={spindleTarget}
               max={hotWireMaxVolts}
-              onChange={value => {
-                setSpindleTarget(value)
-                setSelectedSpindlePreset(null)
-              }}
-              onEnter={value => {
+              isTablet={false}
+              onChange={setSpindleTarget}
+              onCommit={value => {
                 if (spindleActive && sendControlLine(`M3 S${hotWireVoltsToSpindleS(value)}`, 'Hot Wire')) sendRealtime(0x99)
               }}
-              className="input-field py-1.5 text-base font-mono text-right flex-1"
             />
-          </div>
-
-          <div className="grid grid-cols-4 gap-1">
-            {spindlePresetValues.map(volts => (
-              <button
-                key={volts}
-                onClick={() => {
-                  setSpindleTarget(volts)
-                  setSelectedSpindlePreset(volts)
-                  if (spindleActive) {
-                    if (sendControlLine(`M3 S${hotWireVoltsToSpindleS(volts)}`, 'Hot Wire')) sendRealtime(0x99)
-                  }
-                }}
-                className={`btn py-2 text-lg font-medium justify-center ${
-                  selectedSpindlePreset === volts
-                    ? 'bg-accent/20 border-accent/60 text-accent'
-                    : 'btn-ghost'
-                }`}
-              >
-                {volts.toFixed(1)}
-              </button>
-            ))}
           </div>
 
           <OverrideRow label={__uiText("components.JogPad.prop_label.3", "Override")} value={status.spindleOverride}
@@ -1331,13 +1302,15 @@ function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
             unit: 'V',
           },
         ].map(reading => (
-          <div key={reading.unit} className="min-w-0 rounded-lg border border-border bg-elevated px-3 py-2">
-            <div className="text-sm text-text-muted">{reading.label}</div>
-            <div className="flex items-baseline gap-1">
-              <strong className="truncate font-mono text-xl text-text-primary">
-                {reading.value == null ? '—' : reading.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </strong>
-              <span className="text-sm text-text-dim">{reading.unit}</span>
+          <div key={reading.unit} className="min-w-0 rounded-lg border border-border bg-elevated px-3 py-1">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <div className="shrink-0 text-sm text-text-muted">{reading.label}</div>
+              <div className="flex min-w-0 items-baseline gap-1">
+                <strong className="min-w-0 truncate font-mono text-xl text-text-primary">
+                  {reading.value == null ? '—' : reading.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </strong>
+                <span className="shrink-0 text-sm text-text-dim">{reading.unit}</span>
+              </div>
             </div>
           </div>
         ))}
@@ -1362,11 +1335,9 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
   const laserMode = controllerSettings.laserMode === true
   const hotWireMaxVolts = getHotWireMaxVolts(controllerSettings.spindleMax)
 
-  const [spindleTarget, setSpindleTarget] = useState(hotWireMaxVolts)
-  const [selectedSpindlePreset, setSelectedSpindlePreset] = useState<number | null>(null)
+  const [spindleTarget, setSpindleTarget] = useState(DEFAULT_HOT_WIRE_INITIAL_VOLTS)
   const [spindleOverrideState, setSpindleOverrideState] = useState<'on' | 'off' | null>(null)
 
-  const spindlePresetValues = buildHotWirePresets(hotWireMaxVolts)
   const controllerSpindleActive = status.spindleRunning ?? status.spindle > 0
 
   const spindleActive = spindleOverrideState === 'off'
@@ -1376,8 +1347,8 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
       : controllerSpindleActive
 
   useEffect(() => {
-    setSpindleTarget(prev => prev === DEFAULT_HOT_WIRE_MAX_VOLTS && hotWireMaxVolts !== DEFAULT_HOT_WIRE_MAX_VOLTS
-      ? hotWireMaxVolts
+    setSpindleTarget(prev => prev === DEFAULT_HOT_WIRE_INITIAL_VOLTS && hotWireMaxVolts !== DEFAULT_HOT_WIRE_MAX_VOLTS
+      ? hotWireMaxVolts / 2
       : clamp(prev, 0, hotWireMaxVolts))
   }, [hotWireMaxVolts])
 
@@ -1423,42 +1394,17 @@ export function SpindlePanel({ className, isTablet }: { className?: string; isTa
       <Ina226Readings isTablet={isTablet} />
       <div className={`flex flex-col p-3 ${isTablet ? 'gap-2' : 'gap-3'}`}>
 
-          <div className="flex items-center gap-2">
-            <span className={`${isTablet ? 'text-base' : 'text-base'} text-text-muted font-medium shrink-0`}>{voltUnitLabel()}</span>
-            <HotWireVoltageInput
+          <div className={`flex items-center ${isTablet ? 'gap-3 py-2' : 'gap-1.5'}`}>
+            <span className={`text-text-muted ${isTablet ? 'font-bold text-xl w-24' : 'font-medium text-lg w-20'} shrink-0`}>{voltUnitLabel()}</span>
+            <HotWireVoltageControl
               value={spindleTarget}
               max={hotWireMaxVolts}
-              onChange={value => {
-                setSpindleTarget(value)
-                setSelectedSpindlePreset(null)
-              }}
-              onEnter={value => {
+              isTablet={isTablet}
+              onChange={setSpindleTarget}
+              onCommit={value => {
                 if (spindleActive && sendControlLine(`M3 S${hotWireVoltsToSpindleS(value)}`, 'Hot Wire')) sendRealtime(0x99)
               }}
-              className={`input-field font-mono text-right flex-1 ${isTablet ? 'py-2 text-xl' : 'py-1.5 text-base'}`}
             />
-          </div>
-
-          <div className="grid grid-cols-4 gap-1">
-            {spindlePresetValues.map(volts => (
-              <button
-                key={volts}
-                onClick={() => {
-                  setSpindleTarget(volts)
-                  setSelectedSpindlePreset(volts)
-                  if (spindleActive) {
-                    if (sendControlLine(`M3 S${hotWireVoltsToSpindleS(volts)}`, 'Hot Wire')) sendRealtime(0x99)
-                  }
-                }}
-                className={`btn font-medium justify-center ${isTablet ? 'text-lg py-2' : 'text-base py-2'} ${
-                  selectedSpindlePreset === volts
-                    ? 'bg-accent/20 border-accent/60 text-accent'
-                    : 'btn-ghost'
-                }`}
-              >
-                {volts.toFixed(1)}
-              </button>
-            ))}
           </div>
 
           <OverrideRow label={__uiText("components.JogPad.prop_label.4", "Override")} value={status.spindleOverride} isTablet={isTablet}
