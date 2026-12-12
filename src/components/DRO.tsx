@@ -2,6 +2,7 @@ import { uiText as __uiText, formatUi } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRightToLine, Home, Power, Square, TriangleAlert } from 'lucide-react'
 import { useMachineStore, activePosition } from '../store'
+import { spindleSToHotWireVolts } from '../lib/hotWire'
 import { sendRaw, sendRealtime, sendSilentAlarmQuery } from '../lib/ws'
 import { jogFeedKeyForAxis, loadPersistedJogFeed } from '../lib/jog'
 import { clearMachineAlarm } from '../lib/alarm'
@@ -572,7 +573,7 @@ export function DRO({
         </div>
         <div className="flex items-center gap-1.5">
           <span>S</span>
-          <span className="text-text-primary">{status.spindle}</span>
+          <span className="text-text-primary">{spindleSToHotWireVolts(status.spindle).toFixed(1)}</span>
           <span className={`text-text-dim ${isTablet ? 'text-base' : 'text-sm'}`}>{__uiText("components.DRO.volt_unit.1", "Volt")}</span>
         </div>
       </div>
