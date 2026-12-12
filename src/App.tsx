@@ -15,7 +15,7 @@ import { CURRENT_VERSION, GITHUB_REPO, DISMISSED_VERSION_KEY, semverGt } from '.
 import { startWatchdog, stopWatchdog } from './lib/jogWatchdog'
 import { Header } from './components/Header'
 import { DRO } from './components/DRO'
-import { TabletJogPad } from './components/JogPad'
+import { SpindlePanel, TabletJogPad } from './components/JogPad'
 import { ProbeOrProgramPanel } from './components/ProgramExecutionPanel'
 
 import { GCodeViewer } from './components/GCodeViewer'
@@ -283,6 +283,7 @@ function AppContent() {
   const restarting = useMachineStore(s => s.restarting)
   const sidebarTab = useMachineStore(s => s.sidebarTab)
   const layoutMode = useMachineStore(s => s.layoutMode)
+  const hasSpindle = useMachineStore(s => Boolean(s.controllerSettings.spindleMax))
   const setSidebarTab = useMachineStore(s => s.setSidebarTab)
   const setEspInfo = useMachineStore(s => s.setEspInfo)
   const setMacros = useMachineStore(s => s.setMacros)
@@ -877,6 +878,7 @@ function AppContent() {
             ) : (
               <TabletJogPad />
             )}
+            {hasSpindle && <SpindlePanel className="panel shrink-0" isTablet showTitle />}
             <ProbeOrProgramPanel />
           </div>
         )}

@@ -2,7 +2,7 @@ import { uiText as __uiText } from '../lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ResizeHandle } from './ResizeHandle'
 import { DRO } from './DRO'
-import { JogPad } from './JogPad'
+import { JogPad, SpindlePanel } from './JogPad'
 import { GCodeViewer } from './GCodeViewer'
 import { ProbeOrProgramPanel } from './ProgramExecutionPanel'
 import { Terminal } from './Terminal'
@@ -84,6 +84,7 @@ export function DesktopLayout({
   const contentDirection = typeof document === 'undefined' ? 'ltr' : (document.documentElement.dir || 'ltr')
   const sidebarTab    = useMachineStore(s => s.sidebarTab)
   const setSidebarTab = useMachineStore(s => s.setSidebarTab)
+  const hasSpindle = useMachineStore(s => Boolean(s.controllerSettings.spindleMax))
 
   const saved = useRef(loadLayout())
   const [leftWidth,           setLeftWidth]           = useState(saved.current.leftWidth)
@@ -344,6 +345,7 @@ export function DesktopLayout({
     const centerContent = (
       <>
         <GCodeViewer className="flex-1 min-h-[300px]" />
+        {hasSpindle && <SpindlePanel className="panel shrink-0" />}
         <ProbeOrProgramPanel />
       </>
     )
@@ -435,6 +437,7 @@ export function DesktopLayout({
   const centerContent = (
     <>
       <GCodeViewer className="flex-1 min-h-[300px]" />
+      {hasSpindle && <SpindlePanel className="panel shrink-0" />}
       <ProbeOrProgramPanel />
     </>
   )
