@@ -5,7 +5,7 @@ import { useMachineStore } from '../store'
 import { buildLimitedFeedPresets, getJogFeedMax, loadPersistedJogFeed } from '../lib/jog'
 import { sendRaw, sendRealtime } from '../lib/ws'
 import { sendControlLine } from '../lib/macros'
-import { parseIna226Response } from '../lib/ina226'
+import { parseIna226Response, type Ina226Measurement } from '../lib/ina226'
 import { sendCommand } from '../lib/http'
 import { hotWireVoltsToSpindleS, spindleSToHotWireCommandVolts, spindleSToHotWireVolts } from '../lib/hotWire'
 import { parseDecimalInput } from '../lib/numberInput'
@@ -1144,7 +1144,7 @@ function LaserModeNote() {
 
 function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
   const connected = useMachineStore(s => s.connected)
-  const [measurement, setMeasurement] = useState<{ current: number; voltage: number } | null>(null)
+  const [measurement, setMeasurement] = useState<Ina226Measurement | null>(null)
   const [state, setState] = useState<'waiting' | 'available' | 'unavailable' | 'error'>('waiting')
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -1188,11 +1188,16 @@ function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
 
   return (
     <>
-      <div className={`grid grid-cols-2 ${isTablet ? 'gap-2 px-3 pt-3' : 'gap-3 px-4 pt-3'}`}>
+      <div className={`grid grid-cols-3 ${isTablet ? 'gap-2 px-3 pt-3' : 'gap-3 px-4 pt-3'}`}>
         {[
           {
-            label: __uiText("components.JogPad.voltage.1", "Voltage"),
+            label: __uiText("components.JogPad.input_voltage.1", "Input"),
             value: measurement?.voltage,
+            unit: 'V',
+          },
+          {
+            label: __uiText("components.JogPad.output_voltage.1", "Output"),
+            value: measurement?.outputVoltage,
             unit: 'V',
           },
           {
@@ -1201,7 +1206,7 @@ function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
             unit: 'A',
           },
         ].map(reading => (
-          <div key={reading.unit} className="min-w-0 rounded-lg border border-border bg-elevated px-3 py-1">
+          <div key={reading.label} className="min-w-0 rounded-lg border border-border bg-elevated px-3 py-1">
             <div className="flex min-w-0 items-center justify-between gap-2">
               <div className="shrink-0 text-sm text-text-muted">{reading.label}</div>
               <div className="flex min-w-0 items-baseline gap-1">
