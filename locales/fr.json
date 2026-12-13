@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "Correcteurs de vitesse",
   "components.JogPad.spindle.1": "Fil chauffant",
   "components.JogPad.current.1": "Courant",
+  "components.JogPad.effective_current.1": "Courant efficace",
   "components.JogPad.input_voltage.1": "Entrée",
   "components.JogPad.output_voltage.1": "Sortie",
   "components.JogPad.ampere_unit.1": "Ampère",

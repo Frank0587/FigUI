@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "Override",
   "components.JogPad.spindle.1": "Filo caldo",
   "components.JogPad.current.1": "Corrente",
+  "components.JogPad.effective_current.1": "Corrente efficace",
   "components.JogPad.input_voltage.1": "Ingresso",
   "components.JogPad.output_voltage.1": "Uscita",
   "components.JogPad.ampere_unit.1": "Ampere",

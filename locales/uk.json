@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "Корекції швидкості",
   "components.JogPad.spindle.1": "Нагрівальний дріт",
   "components.JogPad.current.1": "Струм",
+  "components.JogPad.effective_current.1": "Діючий струм",
   "components.JogPad.input_voltage.1": "Вхід",
   "components.JogPad.output_voltage.1": "Вихід",
   "components.JogPad.ampere_unit.1": "Ампер",

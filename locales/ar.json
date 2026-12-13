@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "تعديلات السرعة",
   "components.JogPad.spindle.1": "سلك التسخين",
   "components.JogPad.current.1": "التيار",
+  "components.JogPad.effective_current.1": "التيار الفعال",
   "components.JogPad.input_voltage.1": "المدخل",
   "components.JogPad.output_voltage.1": "الخارج",
   "components.JogPad.ampere_unit.1": "أمبير",

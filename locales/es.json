@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "Ajustes de velocidad",
   "components.JogPad.spindle.1": "Alambre caliente",
   "components.JogPad.current.1": "Corriente",
+  "components.JogPad.effective_current.1": "Corriente eficaz",
   "components.JogPad.input_voltage.1": "Entrada",
   "components.JogPad.output_voltage.1": "Salida",
   "components.JogPad.ampere_unit.1": "Amperios",

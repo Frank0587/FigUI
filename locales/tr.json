@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "Hız çarpanları",
   "components.JogPad.spindle.1": "Sıcak Tel",
   "components.JogPad.current.1": "Akım",
+  "components.JogPad.effective_current.1": "Etkin akım",
   "components.JogPad.input_voltage.1": "Giriş",
   "components.JogPad.output_voltage.1": "Çıkış",
   "components.JogPad.ampere_unit.1": "Amper",

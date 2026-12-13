@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "Korekty prędkości",
   "components.JogPad.spindle.1": "Drut grzejny",
   "components.JogPad.current.1": "Prąd",
+  "components.JogPad.effective_current.1": "Prąd skuteczny",
   "components.JogPad.input_voltage.1": "Wejście",
   "components.JogPad.output_voltage.1": "Wyjście",
   "components.JogPad.ampere_unit.1": "Amper",

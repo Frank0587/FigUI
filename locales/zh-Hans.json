@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "倍率",
   "components.JogPad.spindle.1": "热丝",
   "components.JogPad.current.1": "电流",
+  "components.JogPad.effective_current.1": "有效电流",
   "components.JogPad.input_voltage.1": "输入",
   "components.JogPad.output_voltage.1": "输出",
   "components.JogPad.ampere_unit.1": "安培",

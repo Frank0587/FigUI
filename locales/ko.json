@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "오버라이드",
   "components.JogPad.spindle.1": "핫 와이어",
   "components.JogPad.current.1": "전류",
+  "components.JogPad.effective_current.1": "실효 전류",
   "components.JogPad.input_voltage.1": "입력",
   "components.JogPad.output_voltage.1": "출력",
   "components.JogPad.ampere_unit.1": "앰페어",

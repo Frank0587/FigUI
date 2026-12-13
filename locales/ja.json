@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "オーバーライド",
   "components.JogPad.spindle.1": "ホットワイヤー",
   "components.JogPad.current.1": "電流",
+  "components.JogPad.effective_current.1": "実効電流",
   "components.JogPad.input_voltage.1": "入力",
   "components.JogPad.output_voltage.1": "出力",
   "components.JogPad.ampere_unit.1": "アンペア",

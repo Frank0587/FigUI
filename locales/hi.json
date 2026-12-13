@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "ओवरराइड",
   "components.JogPad.spindle.1": "हॉट वायर",
   "components.JogPad.current.1": "धारा",
+  "components.JogPad.effective_current.1": "प्रभावी धारा",
   "components.JogPad.input_voltage.1": "इनपुट",
   "components.JogPad.output_voltage.1": "आउटपुट",
   "components.JogPad.ampere_unit.1": "एम्पीयर",

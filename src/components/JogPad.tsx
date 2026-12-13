@@ -1193,7 +1193,7 @@ function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
 
   return (
     <>
-      <div className={`grid grid-cols-3 ${isTablet ? 'gap-2 px-2 pt-3' : 'gap-3 px-4 pt-3'}`}>
+      <div className={`grid ${isTablet ? 'grid-cols-2 sm:grid-cols-4 gap-2 px-2 pt-3' : 'grid-cols-4 gap-3 px-4 pt-3'}`}>
         {[
           {
             label: __uiText("components.JogPad.input_voltage.1", "Input"),
@@ -1206,8 +1206,13 @@ function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
             unit: 'V',
           },
           {
-            label: __uiText("components.JogPad.current.1", "Current"),
+            label: __uiText("components.JogPad.current.1", "Average Current"),
             value: measurement?.current,
+            unit: 'A',
+          },
+          {
+            label: __uiText("components.JogPad.effective_current.1", "Effective Current"),
+            value: measurement?.effectiveCurrent,
             unit: 'A',
           },
         ].map(reading => (

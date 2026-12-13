@@ -213,6 +213,7 @@
   "components.JogPad.overrides.1": "Коррекция скоростей",
   "components.JogPad.spindle.1": "Нагревательная проволока",
   "components.JogPad.current.1": "Ток",
+  "components.JogPad.effective_current.1": "Действующий ток",
   "components.JogPad.input_voltage.1": "Вход",
   "components.JogPad.output_voltage.1": "Выход",
   "components.JogPad.ampere_unit.1": "Ампер",
