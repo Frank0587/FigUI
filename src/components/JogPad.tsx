@@ -1193,7 +1193,7 @@ function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
 
   return (
     <>
-      <div className={`grid grid-cols-3 ${isTablet ? 'gap-2 px-3 pt-3' : 'gap-3 px-4 pt-3'}`}>
+      <div className={`grid grid-cols-3 ${isTablet ? 'gap-2 px-2 pt-3' : 'gap-3 px-4 pt-3'}`}>
         {[
           {
             label: __uiText("components.JogPad.input_voltage.1", "Input"),
@@ -1211,14 +1211,14 @@ function Ina226Readings({ isTablet = false }: { isTablet?: boolean }) {
             unit: 'A',
           },
         ].map(reading => (
-          <div key={reading.label} className="min-w-0 rounded-lg border border-border bg-elevated px-3 py-1">
-            <div className="flex min-w-0 items-center justify-between gap-2">
-              <div className="shrink-0 text-sm text-text-muted">{reading.label}</div>
+          <div key={reading.label} className={`min-w-0 rounded-lg border border-border bg-elevated ${isTablet ? 'px-2 py-2' : 'px-3 py-1'}`}>
+            <div className={`flex min-w-0 ${isTablet ? 'flex-col items-center gap-1' : 'items-center justify-between gap-2'}`}>
+              <div className={`shrink-0 text-text-muted ${isTablet ? 'text-base' : 'text-sm'}`}>{reading.label}</div>
               <div className="flex min-w-0 items-baseline gap-1">
-                <strong className="min-w-0 truncate font-mono text-xl text-text-primary">
+                <strong className={`min-w-0 truncate font-mono text-text-primary ${isTablet ? 'text-2xl' : 'text-xl'}`}>
                   {reading.value == null ? '—' : reading.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </strong>
-                <span className="shrink-0 text-sm text-text-dim">{reading.unit}</span>
+                <span className={`shrink-0 text-text-dim ${isTablet ? 'text-base' : 'text-sm'}`}>{reading.unit}</span>
               </div>
             </div>
           </div>
