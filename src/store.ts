@@ -148,6 +148,9 @@ function getFluidNCAxisRange(settings: FluidNCSetting[], axis: 'x' | 'y' | 'z') 
 
 function deriveControllerSettingsFromFluidNCSettings(settings: FluidNCSetting[]): Partial<ControllerSettings> {
   const derived: Partial<ControllerSettings> = {}
+  const hotWireMaxCurrentAmps = getSettingNumber(settings, 'ina226/max_current_amps')
+  if (hotWireMaxCurrentAmps !== undefined) derived.hotWireMaxCurrentAmps = hotWireMaxCurrentAmps
+
   for (const axis of ['X', 'Y', 'Z', 'A', 'B', 'C'] as const) {
     const maxRate = getSettingNumber(settings, `axes/${axis}/max_rate_mm_per_min`)
       ?? getSettingNumber(settings, `Grbl/MaxRate/${axis}`)

@@ -2,7 +2,7 @@ import { uiText as __uiText, formatUi } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRightToLine, Home, Power, Square, TriangleAlert } from 'lucide-react'
 import { useMachineStore, activePosition } from '../store'
-import { spindleSToHotWireAmps } from '../lib/hotWire'
+import { DEFAULT_HOT_WIRE_MAX_CURRENT_AMPS, spindleSToHotWireAmps } from '../lib/hotWire'
 import { sendRaw, sendRealtime, sendSilentAlarmQuery } from '../lib/ws'
 import { jogFeedKeyForAxis, loadPersistedJogFeed } from '../lib/jog'
 import { clearMachineAlarm } from '../lib/alarm'
@@ -83,6 +83,9 @@ export function DRO({
   layout?: 'default' | 'topBand'
 }) {
   const status = useMachineStore(s => s.status)
+  const hotWireMaxCurrentAmps = useMachineStore(s =>
+    s.controllerSettings.hotWireMaxCurrentAmps ?? DEFAULT_HOT_WIRE_MAX_CURRENT_AMPS,
+  )
   const connected = useMachineStore(s => s.connected)
   const statusReceived = useMachineStore(s => s.statusReceived)
   const controllerResetPending = useMachineStore(s => s.controllerResetPending)
@@ -573,7 +576,7 @@ export function DRO({
         </div>
         <div className="flex items-center gap-1.5">
           <span>S</span>
-          <span className="text-text-primary">{spindleSToHotWireAmps(status.spindle).toFixed(2)}</span>
+          <span className="text-text-primary">{spindleSToHotWireAmps(status.spindle, hotWireMaxCurrentAmps).toFixed(2)}</span>
           <span className={`text-text-dim ${isTablet ? 'text-base' : 'text-sm'}`}>{__uiText("components.DRO.ampere_unit.1", "Ampere")}</span>
         </div>
       </div>

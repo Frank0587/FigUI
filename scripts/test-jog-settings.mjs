@@ -16,6 +16,7 @@ const bundle = await build({
       export { useMachineStore } from './src/store'
       export { updateControllerConfigSetting } from './src/lib/controllerConfig'
       export { buildLimitedFeedPresets, getJogFeedMax } from './src/lib/jog'
+      export { hotWireAmpsToSpindleS, spindleSToHotWireAmps, spindleSToHotWireCommandAmps } from './src/lib/hotWire'
       export { parseControllerSettingLine } from './src/lib/parser'
       export { TabletJogPad } from './src/components/JogPad'
       export { axisStepToCommand } from './src/lib/units'
@@ -35,6 +36,9 @@ const {
   updateControllerConfigSetting,
   buildLimitedFeedPresets,
   getJogFeedMax,
+  hotWireAmpsToSpindleS,
+  spindleSToHotWireAmps,
+  spindleSToHotWireCommandAmps,
   parseControllerSettingLine,
   TabletJogPad,
   axisStepToCommand,
@@ -106,6 +110,13 @@ for (const initial of [tree, grbl, [...tree, ...grbl]]) {
 assert.equal(getJogFeedMax({}, 'abc'), undefined)
 assert.equal(getJogFeedMax({ maxRateA: 0, maxRateB: NaN, maxRateC: 400 }, 'abc'), 400)
 assert.deepEqual(buildLimitedFeedPresets(presets, 25), [25])
+store.getState().setControllerConfigSettings([setting('ina226/max_current_amps', 12)])
+assert.equal(store.getState().controllerSettings.hotWireMaxCurrentAmps, 12)
+assert.equal(hotWireAmpsToSpindleS(6, 12), 500)
+assert.equal(hotWireAmpsToSpindleS(20, 12), 1000)
+assert.equal(spindleSToHotWireAmps(1000, 12), 12)
+assert.equal(spindleSToHotWireAmps(1200, 12), 12)
+assert.equal(spindleSToHotWireCommandAmps(600, 120, 12), 6)
 for (const [number, axis] of [[113, 'A'], [114, 'B'], [115, 'C']]) {
   assert.deepEqual(parseControllerSettingLine(`$${number}=720.000`), { [`maxRate${axis}`]: 720 })
 }

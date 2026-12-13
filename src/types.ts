@@ -88,6 +88,7 @@ export interface ControllerSettings {
   homingDirInvert?: number
   spindleMin?: number
   spindleMax?: number
+  hotWireMaxCurrentAmps?: number
   spindleSpinupMs?: number
   spindleSpindownMs?: number
   stepsPerMmX?: number
