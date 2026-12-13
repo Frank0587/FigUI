@@ -18,7 +18,7 @@ const bundle = await build({
       export { buildLimitedFeedPresets, getJogFeedMax } from './src/lib/jog'
       export { hotWireAmpsToSpindleS, spindleSToHotWireAmps, spindleSToHotWireCommandAmps } from './src/lib/hotWire'
       export { parseControllerSettingLine } from './src/lib/parser'
-      export { TabletJogPad } from './src/components/JogPad'
+      export { SpindlePanel, TabletJogPad } from './src/components/JogPad'
       export { axisStepToCommand } from './src/lib/units'
       export { createElement } from 'react'
       export { renderToStaticMarkup } from 'react-dom/server.browser'
@@ -40,6 +40,7 @@ const {
   spindleSToHotWireAmps,
   spindleSToHotWireCommandAmps,
   parseControllerSettingLine,
+  SpindlePanel,
   TabletJogPad,
   axisStepToCommand,
   createElement,
@@ -117,6 +118,8 @@ assert.equal(hotWireAmpsToSpindleS(20, 12), 1000)
 assert.equal(spindleSToHotWireAmps(1000, 12), 12)
 assert.equal(spindleSToHotWireAmps(1200, 12), 12)
 assert.equal(spindleSToHotWireCommandAmps(600, 120, 12), 6)
+const spindlePanel = renderToStaticMarkup(createElement(SpindlePanel))
+assert.match(spindlePanel, /aria-valuetext="3\.00 Ampere"/)
 for (const [number, axis] of [[113, 'A'], [114, 'B'], [115, 'C']]) {
   assert.deepEqual(parseControllerSettingLine(`$${number}=720.000`), { [`maxRate${axis}`]: 720 })
 }

@@ -31,7 +31,7 @@ const MM_RING_STEPS = [0.1, 1, 10, 100] as const
 const IN_RING_STEPS = [0.001, 0.01, 0.1, 1] as const
 const RADII = [22, 40, 56, 74, 94] as const
 const DEFAULT_HOT_WIRE_MAX_AMPS = DEFAULT_HOT_WIRE_MAX_CURRENT_AMPS
-const DEFAULT_HOT_WIRE_INITIAL_AMPS = DEFAULT_HOT_WIRE_MAX_AMPS / 2
+const DEFAULT_HOT_WIRE_INITIAL_AMPS = DEFAULT_HOT_WIRE_MAX_AMPS * 0.2
 const HOT_WIRE_AMP_STEP = 0.01
 const HOT_WIRE_BUTTON_STEP = 0.05
 const MM_FEED_PRESETS = [50, 100, 200, 500, 1000, 2000, 3000] as const
@@ -1244,7 +1244,7 @@ export function SpindlePanel({ className, isTablet, showTitle = !isTablet }: { c
   const laserMode = controllerSettings.laserMode === true
   const hotWireMaxAmps = getHotWireMaxAmps(controllerSettings.hotWireMaxCurrentAmps)
 
-  const [spindleTarget, setSpindleTarget] = useState(DEFAULT_HOT_WIRE_INITIAL_AMPS)
+  const [spindleTarget, setSpindleTarget] = useState(() => hotWireMaxAmps * 0.2)
   const [spindleOverrideState, setSpindleOverrideState] = useState<'on' | 'off' | null>(null)
 
   const controllerSpindleActive = status.spindleRunning ?? status.spindle > 0
@@ -1257,7 +1257,7 @@ export function SpindlePanel({ className, isTablet, showTitle = !isTablet }: { c
 
   useEffect(() => {
     setSpindleTarget(prev => prev === DEFAULT_HOT_WIRE_INITIAL_AMPS && hotWireMaxAmps !== DEFAULT_HOT_WIRE_MAX_AMPS
-      ? hotWireMaxAmps / 2
+      ? hotWireMaxAmps * 0.2
       : clamp(prev, 0, hotWireMaxAmps))
   }, [hotWireMaxAmps])
 
