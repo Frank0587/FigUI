@@ -1,15 +1,15 @@
-const SPINDLE_S_PER_VOLT = 100
+const SPINDLE_S_PER_AMPERE = 1000
 
-export function hotWireVoltsToSpindleS(volts: number): number {
-  return Math.round(volts * SPINDLE_S_PER_VOLT)
+export function hotWireAmpsToSpindleS(amps: number): number {
+  return Math.round(amps * SPINDLE_S_PER_AMPERE)
 }
 
-export function spindleSToHotWireVolts(spindleS: number): number {
-  return spindleS / SPINDLE_S_PER_VOLT
+export function spindleSToHotWireAmps(spindleS: number): number {
+  return spindleS / SPINDLE_S_PER_AMPERE
 }
 
-export function spindleSToHotWireCommandVolts(spindleS: number, spindleOverride: number): number | null {
+export function spindleSToHotWireCommandAmps(spindleS: number, spindleOverride: number): number | null {
   if (spindleOverride <= 0) return null
   // The controller status already includes the override; reverse it to recover the command value.
-  return spindleSToHotWireVolts(spindleS * 100 / spindleOverride)
+  return spindleSToHotWireAmps(spindleS * 100 / spindleOverride)
 }
