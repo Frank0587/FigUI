@@ -150,6 +150,8 @@ function deriveControllerSettingsFromFluidNCSettings(settings: FluidNCSetting[])
   const derived: Partial<ControllerSettings> = {}
   const hotWireMaxCurrentAmps = getSettingNumber(settings, 'ina226/max_current_amps')
   if (hotWireMaxCurrentAmps !== undefined) derived.hotWireMaxCurrentAmps = hotWireMaxCurrentAmps
+  const hotWireControlMode = getSettingNumber(settings, 'hotwire/control_mode')
+  if (hotWireControlMode !== undefined) derived.hotWireControlMode = hotWireControlMode
 
   for (const axis of ['X', 'Y', 'Z', 'A', 'B', 'C'] as const) {
     const maxRate = getSettingNumber(settings, `axes/${axis}/max_rate_mm_per_min`)

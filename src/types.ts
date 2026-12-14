@@ -89,6 +89,7 @@ export interface ControllerSettings {
   spindleMin?: number
   spindleMax?: number
   hotWireMaxCurrentAmps?: number
+  hotWireControlMode?: number
   spindleSpinupMs?: number
   spindleSpindownMs?: number
   stepsPerMmX?: number

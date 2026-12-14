@@ -39,6 +39,10 @@ const IN_FEED_PRESETS = [5, 10, 20, 50, 100, 200, 300] as const
 const JOB_HIDE_DELAY_MS = 700
 
 function ampereUnitLabel() {
+  const controllerSettings = useMachineStore(s => s.controllerSettings)
+  if(controllerSettings.hotWireControlMode == 0) {
+    return "Volt"
+  }
   return __uiText("components.JogPad.ampere_unit.1", "Ampere")
 }
 
@@ -1247,8 +1251,7 @@ export function SpindlePanel({ className, isTablet, showTitle = !isTablet }: { c
   const status = useMachineStore(s => s.status)
   const controllerSettings = useMachineStore(s => s.controllerSettings)
   const laserMode = controllerSettings.laserMode === true
-  const hotWireMaxAmps = getHotWireMaxAmps(controllerSettings.hotWireMaxCurrentAmps)
-
+  const hotWireMaxAmps = getHotWireMaxAmps(controllerSettings.hotWireControlMode == 0 ? 24.0 : controllerSettings.hotWireMaxCurrentAmps)
   const [spindleTarget, setSpindleTarget] = useState(() => hotWireMaxAmps * 0.2)
   const [spindleOverrideState, setSpindleOverrideState] = useState<'on' | 'off' | null>(null)
 
