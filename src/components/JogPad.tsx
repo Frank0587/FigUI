@@ -255,6 +255,7 @@ function HotWireAmperageControl({ value, max, onChange, onCommit, isTablet }: Ho
 function useHoldJog(
   axis: string, sign: 1 | -1, feed: number,
   step: number, continuous: boolean, disabled: boolean,
+  extraAxes: string[] = [],
 ) {
   // Set while a continuous jog started here is running. stop() cancels on
   // this, not on the current mode, so a mode switch mid-hold still stops it.
@@ -264,21 +265,23 @@ function useHoldJog(
   const start = useCallback(() => {
     if (disabled) return
     setLocalJogActive(true)
+    const axes = [axis, ...extraAxes]
     if (continuous) {
       stopSegmentsRef.current?.()
-      stopSegmentsRef.current = startContinuousJog([`${axis}${sign > 0 ? '+' : '-'}`], feed)
+      stopSegmentsRef.current = startContinuousJog(axes.map(a => `${a}${sign > 0 ? '+' : '-'}`), feed)
       return
     }
 
     const dist = sign * step
-    sendRaw(`$J=G91 G21 F${feed} ${axis}${dist}`)
+    const words = axes.map(a => `${a}${dist}`).join(' ')
+    sendRaw(`$J=G91 G21 F${feed} ${words}`)
     setActiveStepJog({
       active: true,
       startTime: Date.now(),
       expectedDistance: Math.abs(dist),
       axis: axis
     })
-  }, [axis, sign, feed, step, continuous, disabled, setActiveStepJog])
+  }, [axis, sign, feed, step, continuous, disabled, extraAxes, setActiveStepJog])
 
   const stop = useCallback(() => {
     const stopSegments = stopSegmentsRef.current
@@ -310,13 +313,14 @@ function useHoldJog(
   return { start, stop }
 }
 
-function RingWedge({ ringIdx, dir, axis, sign, feed, displayStep, commandStep, disabled, hover, onHover }: {
+function RingWedge({ ringIdx, dir, axis, sign, feed, displayStep, commandStep, disabled, hover, onHover, extraAxes }: {
   ringIdx: number; dir: number; axis: string; sign: 1 | -1
   feed: number; disabled: boolean
   displayStep: number; commandStep: number
   hover: string | null; onHover: (id: string | null) => void
+  extraAxes?: string[]
 }) {
-  const { start, stop } = useHoldJog(axis, sign, feed, commandStep, false, disabled)
+  const { start, stop } = useHoldJog(axis, sign, feed, commandStep, false, disabled, extraAxes)
   const id = `${axis}${sign > 0 ? '+' : '-'}${displayStep}`
   const isHovered = hover === id
   const axRgb = AX_COLOR[axis] ?? '100, 130, 200'
@@ -340,12 +344,13 @@ function RingWedge({ ringIdx, dir, axis, sign, feed, displayStep, commandStep, d
 }
 
 
-function ContWedge({ dir, axis, sign, feed, disabled, hover, onHover, activeKeys }: {
+function ContWedge({ dir, axis, sign, feed, disabled, hover, onHover, activeKeys, extraAxes }: {
   dir: number; axis: string; sign: 1 | -1; feed: number
   disabled: boolean; hover: string | null; onHover: (id: string | null) => void
   activeKeys?: Set<string>
+  extraAxes?: string[]
 }) {
-  const { start, stop } = useHoldJog(axis, sign, feed, 0, true, disabled)
+  const { start, stop } = useHoldJog(axis, sign, feed, 0, true, disabled, extraAxes)
   const id = `${axis}${sign > 0 ? '+' : '-'}cont`
   const isKeyActive = activeKeys?.has(`${axis}${sign > 0 ? '+' : '-'}`) ?? false
   const isHovered = hover === id || isKeyActive
@@ -378,11 +383,12 @@ const DIRS = [
 ]
 
 
-function JogRose({ xyFeed, continuous, disabled, isJogging, activeKeys, units, fine }: {
+function JogRose({ xyFeed, continuous, disabled, isJogging, activeKeys, units, fine, linked }: {
   xyFeed: number; continuous: boolean; disabled: boolean; isJogging: boolean
   activeKeys?: Set<string>
   units: Units
   fine: boolean
+  linked?: boolean
 }) {
   const [hover, setHover] = useState<string | null>(null)
   const [centerHover, setCenterHover] = useState(false)
@@ -422,7 +428,7 @@ function JogRose({ xyFeed, continuous, disabled, isJogging, activeKeys, units, f
         ? DIRS.map(d => (
             <ContWedge key={d.label} dir={d.dir} axis={d.axis} sign={d.sign}
               feed={xyFeed} disabled={disabled} hover={hover} onHover={setHover}
-              activeKeys={activeKeys} />
+              activeKeys={activeKeys} extraAxes={linked ? (d.axis === 'X' ? ['A'] : ['Z']) : undefined} />
           ))
         : [...ringSteps].reverse().map((_, ri) => {
             const ringIdx = ringSteps.length - 1 - ri
@@ -432,7 +438,8 @@ function JogRose({ xyFeed, continuous, disabled, isJogging, activeKeys, units, f
                 feed={xyFeed}
                 displayStep={ringSteps[ringIdx]}
                 commandStep={axisStepToCommand(ringSteps[ringIdx], d.axis, units)}
-                disabled={disabled} hover={hover} onHover={setHover} />
+                disabled={disabled} hover={hover} onHover={setHover}
+                extraAxes={linked ? (d.axis === 'X' ? ['A'] : ['Z']) : undefined} />
             ))
           })
       }
@@ -963,6 +970,7 @@ export function JogPad() {
   const [abcFeed, setAbcFeed] = useState(() => loadPersistedJogFeed('jog.abcFeed', 500))
   const [continuous, setContinuous] = useState(false)
   const [compact, setCompact] = useState(() => localStorage.getItem('jog.desktopStyle') === 'compact')
+  const [linkedPortals, setLinkedPortals] = useState(false)
   const prevUnitsRef = useRef(units)
 
   const jobActive = status.state === 'Run' || status.state === 'Hold' || controllerJobStarting || controllerResetPending
@@ -1076,18 +1084,24 @@ export function JogPad() {
                   )}
                   <JogRose xyFeed={xyFeed} continuous={continuous} disabled={!canJog}
                     isJogging={status.state === 'Jog'}
-                    activeKeys={activeKeys} units={units} fine={fineJog} />
+                    activeKeys={activeKeys} units={units} fine={fineJog} linked={linkedPortals} />
                   <AxisBar axis="Z" color="var(--info)" steps={zSteps} feed={zFeed}
-                    continuous={continuous} disabled={!canJog} activeKeys={activeKeys} units={units} />
+                    continuous={continuous} disabled={!canJog || linkedPortals} activeKeys={activeKeys} units={units} />
                 </div>
 
                 {axes > 3 && (
                   <div className="flex flex-col gap-2">
+                    {axes >= 4 && (
+                      <button onClick={() => setLinkedPortals(v => !v)}
+                        className={`px-2 py-0.5 text-base font-bold rounded border transition-all ${linkedPortals ? 'bg-accent/15 text-accent border-accent/50' : 'border-border text-text-muted'}`}>
+                        {linkedPortals ? 'Portale gleichgeschaltet' : 'Portale getrennt'}
+                      </button>
+                    )}
                     {(['A', 'B', 'C'] as const).slice(0, axes - 3).map((ax, i) => (
                       <AxisBar key={ax} axis={ax} horizontal
                         color={(['var(--accent)', 'var(--purple)', 'var(--teal)'] as const)[i]}
                         steps={ABC_STEPS} feed={abcFeed}
-                        continuous={continuous} disabled={!canJog} units="mm" />
+                        continuous={continuous} disabled={!canJog || (linkedPortals && ax === 'A')} units="mm" />
                     ))}
                   </div>
                 )}
@@ -1398,10 +1412,10 @@ function CompactRotaryJogControls({ axis, color, feed, step, continuous, disable
   return (
     <>
       <button {...tabletJogPointerHandlers(negative.start, negative.stop, continuous)}
-        className="jog-cluster-btn" style={{ color }}
+        className="jog-cluster-btn disabled:opacity-40" style={{ color }}
         disabled={disabled} aria-label={formatUi(__uiText("components.JogPad.dynamic.1", "Jog {v0} negative"), { v0: axis })}>{axis}-</button>
       <button {...tabletJogPointerHandlers(positive.start, positive.stop, continuous)}
-        className="jog-cluster-btn" style={{ color }}
+        className="jog-cluster-btn disabled:opacity-40" style={{ color }}
         disabled={disabled} aria-label={formatUi(__uiText("components.JogPad.dynamic.2", "Jog {v0} positive"), { v0: axis })}>{axis}+</button>
     </>
   )
@@ -1429,6 +1443,7 @@ export function TabletJogPad({
   const [abcFeed, setAbcFeed] = useState(() => loadPersistedJogFeed('jog.abcFeed', 500))
   const [continuous, setContinuous] = useState(false)
   const [stepIdx, setStepIdx] = useState(() => tabletStepIdx)
+  const [linkedPortals, setLinkedPortals] = useState(false)
   const fineJog = useMachineStore(s => s.fineJog)
   const setFineJog = useMachineStore(s => s.setFineJog)
   const [feedModal, setFeedModal] = useState<'xy' | 'z' | 'abc' | null>(null)
@@ -1487,12 +1502,12 @@ export function TabletJogPad({
     setFineJog(!fineJog)
   }
 
-  const { start: startYp, stop: stopYp } = useHoldJog('Y', 1, xyFeed, commandStepSize, continuous, jogDisabled)
-  const { start: startYm, stop: stopYm } = useHoldJog('Y', -1, xyFeed, commandStepSize, continuous, jogDisabled)
-  const { start: startXp, stop: stopXp } = useHoldJog('X', 1, xyFeed, commandStepSize, continuous, jogDisabled)
-  const { start: startXm, stop: stopXm } = useHoldJog('X', -1, xyFeed, commandStepSize, continuous, jogDisabled)
-  const { start: startZp, stop: stopZp } = useHoldJog('Z', 1, zFeed, commandStepSize, continuous, jogDisabled)
-  const { start: startZm, stop: stopZm } = useHoldJog('Z', -1, zFeed, commandStepSize, continuous, jogDisabled)
+  const { start: startYp, stop: stopYp } = useHoldJog('Y', 1, xyFeed, commandStepSize, continuous, jogDisabled, linkedPortals ? ['Z'] : [])
+  const { start: startYm, stop: stopYm } = useHoldJog('Y', -1, xyFeed, commandStepSize, continuous, jogDisabled, linkedPortals ? ['Z'] : [])
+  const { start: startXp, stop: stopXp } = useHoldJog('X', 1, xyFeed, commandStepSize, continuous, jogDisabled, linkedPortals ? ['A'] : [])
+  const { start: startXm, stop: stopXm } = useHoldJog('X', -1, xyFeed, commandStepSize, continuous, jogDisabled, linkedPortals ? ['A'] : [])
+  const { start: startZp, stop: stopZp } = useHoldJog('Z', 1, zFeed, commandStepSize, continuous, jogDisabled || linkedPortals)
+  const { start: startZm, stop: stopZm } = useHoldJog('Z', -1, zFeed, commandStepSize, continuous, jogDisabled || linkedPortals)
 
   const stepBtnClass = topBand
     ? 'flex-1 min-w-0 px-1 py-2 font-bold text-sm break-words [overflow-wrap:anywhere] transition-colors'
@@ -1599,17 +1614,21 @@ export function TabletJogPad({
               : <div aria-hidden="true" />}
             <button {...tabletJogPointerHandlers(startYp, stopYp, continuous)} className="jog-cluster-btn text-ok">Y+</button>
             <div aria-hidden="true" />
-            <button {...tabletJogPointerHandlers(startZp, stopZp, continuous)} className="jog-cluster-btn text-info">Z+</button>
+            <button {...tabletJogPointerHandlers(startZp, stopZp, continuous)} className="jog-cluster-btn text-info disabled:opacity-40" disabled={jogDisabled || linkedPortals}>Z+</button>
             <button {...tabletJogPointerHandlers(startXm, stopXm, continuous)} className="jog-cluster-btn text-danger">X-</button>
             <button onClick={() => { stopContinuousJogs(); sendRealtime(0x85) }} className="jog-cluster-stop" aria-label={__uiText("components.JogPad.stop_jog.1", "Stop jog")}>
               <Square className="jog-cluster-stop-icon" />
             </button>
             <button {...tabletJogPointerHandlers(startXp, stopXp, continuous)} className="jog-cluster-btn text-danger">X+</button>
-            <div aria-hidden="true" />
+            {axes >= 4 && (
+              <button onClick={() => setLinkedPortals(v => !v)} className="jog-cluster-btn text-xs">
+                {linkedPortals ? 'XY = ZA' : 'XY | ZA'}
+              </button>
+            )}
             <div aria-hidden="true" />
             <button {...tabletJogPointerHandlers(startYm, stopYm, continuous)} className="jog-cluster-btn text-ok">Y-</button>
             <div aria-hidden="true" />
-            <button {...tabletJogPointerHandlers(startZm, stopZm, continuous)} className="jog-cluster-btn text-info">Z-</button>
+            <button {...tabletJogPointerHandlers(startZm, stopZm, continuous)} className="jog-cluster-btn text-info disabled:opacity-40" disabled={jogDisabled || linkedPortals}>Z-</button>
           </div>
         </div>
         {rotaryAxes.length > 0 && (
@@ -1618,7 +1637,7 @@ export function TabletJogPad({
               <CompactRotaryJogControls key={axis} axis={axis}
                 color={(['var(--accent)', 'var(--purple)', 'var(--teal)'] as const)[i]}
                 feed={abcFeed} step={axisStepToCommand(stepSize, axis, units)}
-                continuous={continuous} disabled={jogDisabled} />
+                continuous={continuous} disabled={jogDisabled || (linkedPortals && axis === 'A')} />
             ))}
           </div>
         )}
