@@ -85,6 +85,18 @@ axes:
         step_pin: gpio.16
         direction_pin: gpio.17
 ` }],
+  ['/sd/demo_XYZA.gcode', { isDir: false, content: `; demo_XYZA.gcode - 4-axis demo (simultaneous XY + ZA)
+; Viereck auf XY und Dreieck auf ZA laufen parallel
+G21 G90 G17
+G0 X0 Y0 Z0 A0
+G1 X0  Y50 Z48 A13 F600
+G1 X17 Y50 Z64 A17
+G1 X50 Y50 Z40 A40
+G1 X50 Y17 Z17 A64
+G1 X50 Y0  Z13 A48
+G1 X0  Y0  Z0  A0
+M30
+` }],
 ])
 
 export function getFile(path: string): string | null {
