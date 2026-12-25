@@ -66,14 +66,24 @@ axes:
         direction_pin: gpio.27
 
   z:
-    steps_per_mm: 400
-    max_rate_mm_per_min: 1500
-    acceleration_mm_per_sec2: 80
-    max_travel_mm: 100
+    steps_per_mm: 200
+    max_rate_mm_per_min: 5000
+    acceleration_mm_per_sec2: 200
+    max_travel_mm: 300
     motor0:
       stepstick:
         step_pin: gpio.15
         direction_pin: gpio.2
+
+  a:
+    steps_per_mm: 200
+    max_rate_mm_per_min: 5000
+    acceleration_mm_per_sec2: 200
+    max_travel_mm: 300
+    motor0:
+      stepstick:
+        step_pin: gpio.16
+        direction_pin: gpio.17
 ` }],
 ])
 

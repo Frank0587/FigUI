@@ -15,8 +15,8 @@ interface MachineState {
 
 const m: MachineState = {
   state: 'Idle',
-  wpos: [0, 0, 0],
-  mpos: [0, 0, 0],
+  wpos: [0, 0, 0, 0],
+  mpos: [0, 0, 0, 0],
   feed: 0,
   spindle: 0,
   feedOv: 100,
@@ -100,7 +100,7 @@ export async function handleTextCommand(cmd: string, send: SendFn, queuedGenerat
   if (cmd === '$H' || cmd.toUpperCase() === '$HOME') {
     m.state = 'Home'; m.feed = 2000
     await sleep(1500)
-    m.wpos = [0, 0, 0]; m.mpos = [0, 0, 0]; m.state = 'Idle'; m.feed = 0
+    m.wpos = [0, 0, 0, 0]; m.mpos = [0, 0, 0, 0]; m.state = 'Idle'; m.feed = 0
     send('ok\n'); return true
   }
 
