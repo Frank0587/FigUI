@@ -4374,13 +4374,11 @@ export function GCodeViewer({
         )}
 
         {model && (
-          <div className="absolute bottom-2 right-2 flex items-center gap-3 bg-surface/80 backdrop-blur-sm
+          <>
+          <div className="absolute bottom-8 right-2 flex items-center gap-3 bg-surface/80 backdrop-blur-sm
                           rounded px-2 py-1 pointer-events-none select-none">
             <span className="flex items-center gap-1.5 text-sm text-text-dim">
-              <span className="inline-block w-5 h-px border-t-2 border-dashed border-[rgba(100,120,160,0.6)]" />
-              {__uiText("components.GCodeViewer.rapid.1", "Rapid")}
-            </span>
-            <span className="flex items-center gap-1.5 text-sm text-text-dim">
+              {"Left (XY):   "}
               <span className="inline-block w-5 h-0.5 bg-[#f0a030] rounded" />
               {__uiText("components.GCodeViewer.cut.1", "Cut")}
             </span>
@@ -4388,7 +4386,28 @@ export function GCodeViewer({
               <span className="inline-block w-5 h-0.5 bg-[#22c55e] rounded" />
               {__uiText("components.GCodeViewer.done.1", "Done")}
             </span>
+            <span className="flex items-center gap-1.5 text-sm text-text-dim">
+              <span className="inline-block w-5 h-px border-t-2 border-dashed border-[rgba(100,120,160,0.6)]" />
+              {__uiText("components.GCodeViewer.rapid.1", "Rapid")}
+            </span>
           </div>
+          <div className="absolute bottom-2 right-2 flex items-center gap-3 bg-surface/80 backdrop-blur-sm
+                          rounded px-2 py-1 pointer-events-none select-none">
+            <span className="flex items-center gap-1.5 text-sm text-text-dim">
+              {"Right (AZ): "}
+              <span className="inline-block w-5 h-0.5 bg-[#a855f7] rounded" />
+              {"Cut"}
+            </span>
+            <span className="flex items-center gap-1.5 text-sm text-text-dim">
+              <span className="inline-block w-5 h-0.5 bg-[#22d3ee] rounded" />
+              {"Done"}
+            </span>
+            <span className="flex items-center gap-1.5 text-sm text-text-dim">
+              <span className="inline-block w-5 h-px border-t-2 border-dashed border-[rgba(150,110,220,0.65)]" />
+              {"Rapid"}
+            </span>
+          </div>
+        </>
         )}
 
         {is3D ? (
