@@ -344,7 +344,7 @@ export function DesktopLayout({
     const leftContent  = <><DRO />{jogSlot}</>
     const centerContent = (
       <>
-        <GCodeViewer className="flex-1 min-h-[300px]" />
+        <GCodeViewer className="flex-1 min-h-[300px]" plane="both" />
         {hasSpindle && <SpindlePanel className="panel shrink-0" />}
         <ProbeOrProgramPanel />
       </>

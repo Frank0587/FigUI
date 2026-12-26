@@ -87,9 +87,9 @@ export function getArcPoint(seg: Segment, arc: ArcGeometry, fraction: number) {
   const angle = arc.startAngle + (seg.cw ? -1 : 1) * arc.sweep * fraction
   const u = arc.cx + Math.cos(angle) * arc.r
   const v = arc.cy + Math.sin(angle) * arc.r
-  if (seg.arcPlane === 18) return { x: v, y: seg.y0 + (seg.y1 - seg.y0) * fraction, z: u }
-  if (seg.arcPlane === 19) return { x: seg.x0 + (seg.x1 - seg.x0) * fraction, y: u, z: v }
-  return { x: u, y: v, z: seg.z0 + (seg.z1 - seg.z0) * fraction }
+  if (seg.arcPlane === 18) return { x: v, y: seg.y0 + (seg.y1 - seg.y0) * fraction, z: u, a: seg.a0 + (seg.a1 - seg.a0) * fraction }
+  if (seg.arcPlane === 19) return { x: seg.x0 + (seg.x1 - seg.x0) * fraction, y: u, z: v, a: seg.a0 + (seg.a1 - seg.a0) * fraction }
+  return { x: u, y: v, z: seg.z0 + (seg.z1 - seg.z0) * fraction, a: seg.a0 + (seg.a1 - seg.a0) * fraction }
 }
 
 export function addSegmentToPath(path: Path2D, seg: Segment) {

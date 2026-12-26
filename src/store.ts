@@ -206,9 +206,9 @@ function deriveControllerSettingsFromFluidNCSettings(settings: FluidNCSetting[])
 
 const DEFAULT_STATUS: MachineStatus = {
   state: 'Unknown',
-  wpos: { x: 0, y: 0, z: 0 },
-  mpos: { x: 0, y: 0, z: 0 },
-  wco: { x: 0, y: 0, z: 0 },
+  wpos: { x: 0, y: 0, z: 0, a: 0 },
+  mpos: { x: 0, y: 0, z: 0, a: 0 },
+  wco: { x: 0, y: 0, z: 0, a: 0 },
   feed: 0,
   spindle: 0,
   spindleRunning: false,

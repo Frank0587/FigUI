@@ -3,8 +3,8 @@
 export type MoveType = 'rapid' | 'feed' | 'traverse'
 
 export interface Segment {
-  x0: number; y0: number; z0: number
-  x1: number; y1: number; z1: number
+  x0: number; y0: number; z0: number; a0: number
+  x1: number; y1: number; z1: number; a1: number
   /** One-based physical row in the source G-code file. */
   sourceLine: number
   /**
@@ -36,7 +36,7 @@ export interface GCodeTool {
 export interface GCodeModel {
   segments: SegmentTable
   tools?: GCodeTool[]
-  bounds: { minX: number; minY: number; minZ: number; maxX: number; maxY: number; maxZ: number }
+  bounds: { minX: number; minY: number; minZ: number; minA: number; maxX: number; maxY: number; maxZ: number; maxA: number }
   totalLines: number
   /** Fixed controller waits that can be included in a runtime estimate. */
   fixedDelays?: Array<[sourceLine: number, seconds: number]>
@@ -90,6 +90,7 @@ export class SegmentTable {
     readonly px: Float64Array,
     readonly py: Float64Array,
     readonly pz: Float64Array,
+    readonly pa: Float64Array,
     readonly sourceLines: Uint32Array,
     readonly flags: Uint8Array,
     /** mm/min, or G93 seconds when the inverse-time flag is set; 0 when unknown. */
@@ -148,8 +149,8 @@ export class SegmentTable {
     const flags = this.flags[index]
     const moveCode = flags & FLAG_MOVE_MASK
     const seg: Segment = {
-      x0: this.px[index], y0: this.py[index], z0: this.pz[index],
-      x1: this.px[index + 1], y1: this.py[index + 1], z1: this.pz[index + 1],
+      x0: this.px[index], y0: this.py[index], z0: this.pz[index], a0: this.pa[index],
+      x1: this.px[index + 1], y1: this.py[index + 1], z1: this.pz[index + 1], a1: this.pa[index + 1],
       moveType: MOVE_TYPES[moveCode],
       sourceLine: this.sourceLines[index],
     }
@@ -174,7 +175,7 @@ export class SegmentTable {
 
   static readonly EMPTY = new SegmentTable(
     0,
-    new Float64Array(1), new Float64Array(1), new Float64Array(1),
+    new Float64Array(1), new Float64Array(1), new Float64Array(1), new Float64Array(1),
     new Uint32Array(0), new Uint8Array(0), new Float32Array(0), new Int32Array(0), new Int32Array(0),
     new Float64Array(0),
     false,
@@ -256,7 +257,9 @@ function toolLabel(tool: number, name: string | null) {
 }
 
 // Word letters are indexed A=0 … Z=25.
+const W_A = 0
 const W_F = 5, W_I = 8, W_J = 9, W_K = 10, W_L = 11, W_P = 15, W_R = 17, W_S = 18, W_T = 19, W_X = 23, W_Y = 24, W_Z = 25
+const HAS_A = 1 << W_A
 const HAS_F = 1 << W_F
 const HAS_I = 1 << W_I
 const HAS_J = 1 << W_J
@@ -301,7 +304,7 @@ export class GCodeParser {
   private done = false
 
   // Machine state
-  private x = 0; private y = 0; private z = 0
+  private x = 0; private y = 0; private z = 0; private a = 0
   private offX = 0; private offY = 0; private offZ = 0   // G92 coordinate offsets
   private readonly optionActiveWcs: WorkCoordinateSystem | undefined
   private readonly currentWco: WorkOffset
@@ -330,7 +333,7 @@ export class GCodeParser {
   private readonly fixedDelays: Array<[number, number]> = []
   private readonly spindleTransitions: Array<[number, 'on' | 'off']> = []
   private timingEndLine: number | undefined
-  private readonly bounds = { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity }
+  private readonly bounds = { minX: Infinity, minY: Infinity, minZ: Infinity, minA: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity, maxA: -Infinity }
 
   // Per-line scratch
   private wordMask = 0
@@ -348,6 +351,7 @@ export class GCodeParser {
   private px = new Float64Array(1)
   private py = new Float64Array(1)
   private pz = new Float64Array(1)
+  private pa = new Float64Array(1)
   private sourceLines = new Uint32Array(0)
   private flags = new Uint8Array(0)
   private feeds = new Float32Array(0)
@@ -399,6 +403,7 @@ export class GCodeParser {
     this.px = new Float64Array(capacity + 1)
     this.py = new Float64Array(capacity + 1)
     this.pz = new Float64Array(capacity + 1)
+    this.pa = new Float64Array(capacity + 1)
     this.sourceLines = new Uint32Array(capacity)
     this.flags = new Uint8Array(capacity)
     this.feeds = new Float32Array(capacity)
@@ -442,7 +447,7 @@ export class GCodeParser {
       (trim ? array.slice(0, size) : array.subarray(0, size)) as T
     const segments = new SegmentTable(
       n,
-      cut(this.px, n + 1), cut(this.py, n + 1), cut(this.pz, n + 1),
+      cut(this.px, n + 1), cut(this.py, n + 1), cut(this.pz, n + 1), cut(this.pa, n + 1),
       cut(this.sourceLines, n),
       cut(this.flags, n),
       cut(this.feeds, n),
@@ -455,8 +460,8 @@ export class GCodeParser {
     const bounds = this.bounds
     // Handle degenerate case
     if (!isFinite(bounds.minX)) {
-      bounds.minX = bounds.minY = bounds.minZ = 0
-      bounds.maxX = bounds.maxY = bounds.maxZ = 1
+      bounds.minX = bounds.minY = bounds.minZ = bounds.minA = 0
+      bounds.maxX = bounds.maxY = bounds.maxZ = bounds.maxA = 1
     }
 
     return {
@@ -470,7 +475,7 @@ export class GCodeParser {
     }
   }
 
-  private expandBounds(px: number, py: number, pz: number) {
+  private expandBounds(px: number, py: number, pz: number, pa: number) {
     const bounds = this.bounds
     if (px < bounds.minX) bounds.minX = px
     if (px > bounds.maxX) bounds.maxX = px
@@ -478,6 +483,8 @@ export class GCodeParser {
     if (py > bounds.maxY) bounds.maxY = py
     if (pz < bounds.minZ) bounds.minZ = pz
     if (pz > bounds.maxZ) bounds.maxZ = pz
+    if (pa < bounds.minA) bounds.minA = pa
+    if (pa > bounds.maxA) bounds.maxA = pa
   }
 
   /**
@@ -571,7 +578,7 @@ export class GCodeParser {
   }
 
   private pushSegment(
-    x: number, y: number, z: number,
+    x: number, y: number, z: number, a: number,
     sourceLine: number,
     flags: number,
     feed: number,
@@ -581,6 +588,7 @@ export class GCodeParser {
     this.px[index + 1] = x
     this.py[index + 1] = y
     this.pz[index + 1] = z
+    this.pa[index + 1] = a
     this.sourceLines[index] = sourceLine
     this.flags[index] = flags
     this.feeds[index] = feed
@@ -761,7 +769,7 @@ export class GCodeParser {
     }
 
     const plane = this.plane
-    const hasMove = (mask & (HAS_X | HAS_Y | HAS_Z)) !== 0
+    const hasMove = (mask & (HAS_X | HAS_Y | HAS_Z | HAS_A)) !== 0
     const hasArcCenter = plane === 17
       ? (mask & (HAS_I | HAS_J | HAS_R)) !== 0
       : plane === 18
@@ -772,29 +780,32 @@ export class GCodeParser {
     // FluidNC rejects G53 with an arc.
     if (hasG53 && this.arcMode > 0) return
 
-    const x0 = this.x, y0 = this.y, z0 = this.z
-    let x: number, y: number, z: number
+    const x0 = this.x, y0 = this.y, z0 = this.z, a0 = this.a
+    let x: number, y: number, z: number, a: number
     if (hasG53) {
       // Machine coordinates for this line only, even in G91.
       const wco = this.currentWco
       x = (mask & HAS_X) ? words[W_X] - wco.x : x0
       y = (mask & HAS_Y) ? words[W_Y] - wco.y : y0
       z = (mask & HAS_Z) ? words[W_Z] - wco.z : z0
+      a = (mask & HAS_A) ? words[W_A] : a0
     } else if (this.incremental) {
       x = x0 + ((mask & HAS_X) ? words[W_X] : 0)
       y = y0 + ((mask & HAS_Y) ? words[W_Y] : 0)
       z = z0 + ((mask & HAS_Z) ? words[W_Z] : 0)
+      a = a0 + ((mask & HAS_A) ? words[W_A] : 0)
     } else {
       x = ((mask & HAS_X) ? words[W_X] : (x0 - shift.x - this.offX)) + this.offX + shift.x
       y = ((mask & HAS_Y) ? words[W_Y] : (y0 - shift.y - this.offY)) + this.offY + shift.y
       z = ((mask & HAS_Z) ? words[W_Z] : (z0 - shift.z - this.offZ)) + this.offZ + shift.z
+      a = (mask & HAS_A) ? words[W_A] : a0
     }
-    this.x = x; this.y = y; this.z = z
-    if (hasG38) this.probedAxes |= mask & (HAS_X | HAS_Y | HAS_Z)
+    this.x = x; this.y = y; this.z = z; this.a = a
+    if (hasG38) this.probedAxes |= mask & (HAS_X | HAS_Y | HAS_Z | HAS_A)
     else if (hasG53 || !this.incremental) this.probedAxes &= ~mask
 
-    this.expandBounds(x0, y0, z0)
-    this.expandBounds(x, y, z)
+    this.expandBounds(x0, y0, z0, a0)
+    this.expandBounds(x, y, z, a)
 
     const moveCode = this.rapid ? MOVE_RAPID : this.spindleEverOn && !this.spindleOn ? MOVE_TRAVERSE : MOVE_FEED
     let flags = moveCode
@@ -819,7 +830,7 @@ export class GCodeParser {
     }
 
     if (!isArc) {
-      this.pushSegment(x, y, z, sourceLine, flags, feed)
+      this.pushSegment(x, y, z, a, sourceLine, flags, feed)
       return
     }
 
@@ -855,7 +866,7 @@ export class GCodeParser {
     const r = Math.sqrt(i * i + j * j + k * k)
     if (r <= 1e-6) {
       // Treat degenerate arc as a line
-      this.pushSegment(x, y, z, sourceLine, flags, feed)
+      this.pushSegment(x, y, z, a, sourceLine, flags, feed)
       return
     }
 
@@ -867,22 +878,22 @@ export class GCodeParser {
     if (isFullCircle) {
       if (plane === 17) {
         const cx = x0 + i, cy = y0 + j
-        this.expandBounds(cx + r, cy, z0)
-        this.expandBounds(cx - r, cy, z0)
-        this.expandBounds(cx, cy + r, z0)
-        this.expandBounds(cx, cy - r, z0)
+        this.expandBounds(cx + r, cy, z0, a)
+        this.expandBounds(cx - r, cy, z0, a)
+        this.expandBounds(cx, cy + r, z0, a)
+        this.expandBounds(cx, cy - r, z0, a)
       } else if (plane === 18) {
         const cx = x0 + i, cz = z0 + k
-        this.expandBounds(cx + r, y0, cz)
-        this.expandBounds(cx - r, y0, cz)
-        this.expandBounds(cx, y0, cz + r)
-        this.expandBounds(cx, y0, cz - r)
+        this.expandBounds(cx + r, y0, cz, a)
+        this.expandBounds(cx - r, y0, cz, a)
+        this.expandBounds(cx, y0, cz + r, a)
+        this.expandBounds(cx, y0, cz - r, a)
       } else {
         const cy = y0 + j, cz = z0 + k
-        this.expandBounds(x0, cy + r, cz)
-        this.expandBounds(x0, cy - r, cz)
-        this.expandBounds(x0, cy, cz + r)
-        this.expandBounds(x0, cy, cz - r)
+        this.expandBounds(x0, cy + r, cz, a)
+        this.expandBounds(x0, cy - r, cz, a)
+        this.expandBounds(x0, cy, cz + r, a)
+        this.expandBounds(x0, cy, cz - r, a)
       }
     } else if (plane === 17) {
       // Expand G17 bounds to include cardinal extrema that fall within
@@ -900,13 +911,13 @@ export class GCodeParser {
           ? ((sa - angle) % TAU + TAU) % TAU
           : ((angle - sa) % TAU + TAU) % TAU
         if (delta <= sweep + 1e-9) {
-          this.expandBounds(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, z0)
+          this.expandBounds(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, z0, a)
         }
       }
     }
 
     flags |= FLAG_ARC | (cw ? FLAG_CW : 0) | ((plane - 17) << FLAG_PLANE_SHIFT)
-    this.pushSegment(x, y, z, sourceLine, flags, feed, i, j, k)
+    this.pushSegment(x, y, z, a, sourceLine, flags, feed, i, j, k)
   }
 }
 

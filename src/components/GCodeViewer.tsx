@@ -1,7 +1,7 @@
 import { uiText as __uiText, formatUi } from '../lib/i18n'
 import { useRef, useEffect, useLayoutEffect, useState, useCallback, useMemo } from 'react'
 import { Eye, Circle, Axis3D, Maximize2, Crosshair, Play, Pause, Square, CloudDrizzle, Waves, PowerOff, Zap, Orbit, Hand, ListStart, RotateCcw, FilePlus, X, AlertTriangle, Maximize, ChevronDown, Check, StepForward, Camera as CameraIcon, Rows2, Settings2, RefreshCw, ArrowUpToLine } from 'lucide-react'
-import { MOVE_FEED, MOVE_RAPID, NO_TOOL, type GCodeModel, type Segment, type SegmentTable } from '../lib/gcode'
+import { MOVE_FEED, MOVE_RAPID, MOVE_TRAVERSE, NO_TOOL, type GCodeModel, type Segment, type SegmentTable } from '../lib/gcode'
 import { useMachineStore } from '../store'
 import { useGCodeStore } from '../store/gcode'
 import { canRequestPark, onLine, requestPark, sendRaw, sendRealtime, sendRealtimeNow, STATUS_POLL_INTERVAL_MS } from '../lib/ws'
@@ -47,6 +47,15 @@ const TOOL_PATH_COLOR_RGBA = [
   [0.88, 0.76, 0.24, 1.0],
   [0.36, 0.78, 0.74, 1.0],
 ] as const
+
+// AZ portal uses its own hue family so both curves are distinguishable when
+// drawn in the same coordinate area.
+const AZ_RAPID_COLOR   = 'rgba(150,110,220,0.65)'
+const AZ_TRAVERSE_COLOR= 'rgba(220,110,90,0.6)'
+const AZ_CUT_COLOR_FG  = '#a855f7'
+const AZ_CUT_DONE      = '#22d3ee'
+const AZ_TOOL_COLOR    = '#22d3ee'
+const AZ_TOOL_GLOW     = 'rgba(34,211,238,0.25)'
 
 interface Transform {
   ox: number
@@ -514,16 +523,33 @@ function drawSegment(
   seg: Segment,
   t: Transform,
   fraction = 1,
+  plane: 'XY' | 'AZ' = 'XY',
 ) {
   const clampedFraction = clamp01(fraction)
   if (clampedFraction <= 0) return
 
+  const az = plane === 'AZ'
+  const sx0 = az ? seg.a0 : seg.x0
+  const sy0 = az ? seg.z0 : seg.y0
+  const sx1 = az ? seg.a1 : seg.x1
+  const sy1 = az ? seg.z1 : seg.y1
+
   if (seg.i !== undefined && (seg.arcPlane ?? 17) !== 17) {
-    // A G18/G19 arc is not a circle when seen from above.
+    // A G18/G19 arc is not a circle when seen from above. In AZ mode fall back
+    // to the chord between the arc endpoints.
+    if (az) {
+      const x = sx0 + (sx1 - sx0) * clampedFraction
+      const y = sy0 + (sy1 - sy0) * clampedFraction
+      ctx.beginPath()
+      ctx.moveTo(t.ox + sx0 * t.scale, t.oy - sy0 * t.scale)
+      ctx.lineTo(t.ox + x * t.scale, t.oy - y * t.scale)
+      ctx.stroke()
+      return
+    }
     const arc = getArcGeometry(seg)
     const numSubs = Math.max(8, Math.min(64, Math.ceil(arc.sweep * arc.r * 4)))
     ctx.beginPath()
-    ctx.moveTo(t.ox + seg.x0 * t.scale, t.oy - seg.y0 * t.scale)
+    ctx.moveTo(t.ox + sx0 * t.scale, t.oy - sy0 * t.scale)
     for (let i = 1; i <= numSubs; i++) {
       const point = getArcPoint(seg, arc, clampedFraction * i / numSubs)
       ctx.lineTo(t.ox + point.x * t.scale, t.oy - point.y * t.scale)
@@ -533,33 +559,42 @@ function drawSegment(
   }
 
   if (seg.i !== undefined) {
+    if (az) {
+      const x = sx0 + (sx1 - sx0) * clampedFraction
+      const y = sy0 + (sy1 - sy0) * clampedFraction
+      ctx.beginPath()
+      ctx.moveTo(t.ox + sx0 * t.scale, t.oy - sy0 * t.scale)
+      ctx.lineTo(t.ox + x * t.scale, t.oy - y * t.scale)
+      ctx.stroke()
+      return
+    }
     const arc = getArcGeometry(seg)
-    const sx = t.ox + arc.cx * t.scale
-    const sy = t.oy - arc.cy * t.scale
+    const cx = t.ox + arc.cx * t.scale
+    const cy = t.oy - arc.cy * t.scale
     const startAngle = arc.startAngle
     const endAngle = arc.startAngle + (seg.cw ? -1 : 1) * arc.sweep * clampedFraction
 
     ctx.beginPath()
     if (arc.fullCircle && clampedFraction >= 0.999999) {
-      ctx.arc(sx, sy, arc.r * t.scale, 0, TAU)
+      ctx.arc(cx, cy, arc.r * t.scale, 0, TAU)
     } else {
-      ctx.arc(sx, sy, arc.r * t.scale, -startAngle, -endAngle, !seg.cw)
+      ctx.arc(cx, cy, arc.r * t.scale, -startAngle, -endAngle, !seg.cw)
     }
     ctx.stroke()
 
     if (arc.r * t.scale < 2) {
       ctx.beginPath()
-      ctx.moveTo(t.ox + seg.x0 * t.scale, t.oy - seg.y0 * t.scale)
-      ctx.lineTo(t.ox + seg.x1 * t.scale, t.oy - seg.y1 * t.scale)
+      ctx.moveTo(t.ox + sx0 * t.scale, t.oy - sy0 * t.scale)
+      ctx.lineTo(t.ox + sx1 * t.scale, t.oy - sy1 * t.scale)
       ctx.stroke()
     }
     return
   }
 
-  const x = seg.x0 + (seg.x1 - seg.x0) * clampedFraction
-  const y = seg.y0 + (seg.y1 - seg.y0) * clampedFraction
+  const x = sx0 + (sx1 - sx0) * clampedFraction
+  const y = sy0 + (sy1 - sy0) * clampedFraction
   ctx.beginPath()
-  ctx.moveTo(t.ox + seg.x0 * t.scale, t.oy - seg.y0 * t.scale)
+  ctx.moveTo(t.ox + sx0 * t.scale, t.oy - sy0 * t.scale)
   ctx.lineTo(t.ox + x * t.scale, t.oy - y * t.scale)
   ctx.stroke()
 }
@@ -789,9 +824,11 @@ function getClipBounds(modelBounds: GCodeModel['bounds'] | null) {
   let minX = modelBounds ? modelBounds.minX : Infinity
   let minY = modelBounds ? modelBounds.minY : Infinity
   let minZ = modelBounds ? modelBounds.minZ : Infinity
+  let minA = modelBounds ? modelBounds.minA : Infinity
   let maxX = modelBounds ? modelBounds.maxX : -Infinity
   let maxY = modelBounds ? modelBounds.maxY : -Infinity
   let maxZ = modelBounds ? modelBounds.maxZ : -Infinity
+  let maxA = modelBounds ? modelBounds.maxA : -Infinity
 
   const bed = getBedEnvelope(store.controllerSettings, store.status)
   if (bed) {
@@ -807,10 +844,10 @@ function getClipBounds(modelBounds: GCodeModel['bounds'] | null) {
   }
 
   if (!isFinite(minX) || !isFinite(maxX) || !isFinite(minY) || !isFinite(maxY) || !isFinite(minZ) || !isFinite(maxZ)) {
-    return { minX: -100, minY: -100, minZ: 0, maxX: 100, maxY: 100, maxZ: 0 }
+    return { minX: -100, minY: -100, minZ: 0, minA: 0, maxX: 100, maxY: 100, maxZ: 0, maxA: 1 }
   }
 
-  return { minX, minY, minZ, maxX, maxY, maxZ }
+  return { minX, minY, minZ, minA, maxX, maxY, maxZ, maxA }
 }
 
 
@@ -1171,6 +1208,7 @@ function getSegmentPoint(seg: Segment, fraction: number) {
     x: seg.x0 + (seg.x1 - seg.x0) * t,
     y: seg.y0 + (seg.y1 - seg.y0) * t,
     z: seg.z0 + (seg.z1 - seg.z0) * t,
+    a: seg.a0 + (seg.a1 - seg.a0) * t,
   }
 }
 
@@ -1448,20 +1486,22 @@ function drawToolPosition(
   wx: number,
   wy: number,
   isRunning: boolean,
+  color: string = TOOL_COLOR,
+  glow: string = TOOL_GLOW,
 ) {
   const sx = t.ox + wx * t.scale
   const sy = t.oy - wy * t.scale
 
   const glowR = isRunning ? 14 : 10
   const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR)
-  grad.addColorStop(0, TOOL_GLOW)
+  grad.addColorStop(0, glow)
   grad.addColorStop(1, 'rgba(239,68,68,0)')
   ctx.fillStyle = grad
   ctx.beginPath()
   ctx.arc(sx, sy, glowR, 0, Math.PI * 2)
   ctx.fill()
 
-  ctx.strokeStyle = TOOL_COLOR
+  ctx.strokeStyle = color
   ctx.lineWidth = 1.5
   const arm = isRunning ? 10 : 7
   ctx.beginPath()
@@ -1469,7 +1509,7 @@ function drawToolPosition(
   ctx.moveTo(sx, sy - arm); ctx.lineTo(sx, sy + arm)
   ctx.stroke()
 
-  ctx.fillStyle = TOOL_COLOR
+  ctx.fillStyle = color
   ctx.beginPath()
   ctx.arc(sx, sy, 3, 0, Math.PI * 2)
   ctx.fill()
@@ -1485,6 +1525,8 @@ interface Props {
   isTablet?: boolean
   showOverrides?: boolean
   fitToViewSignal?: unknown
+  /** 'XY' draws the X/Y curve, 'AZ' draws the A/Z curve, 'both' draws both curves overlaid in one coordinate area. */
+  plane?: 'XY' | 'AZ' | 'both'
 }
 
 function ViewerOverrideControl({
@@ -1769,7 +1811,13 @@ function CameraPanel({ streamUrl, onSave }: { streamUrl: string, onSave: (url: s
   )
 }
 
-export function GCodeViewer({ className, isTablet, showOverrides, fitToViewSignal }: Props) {
+export function GCodeViewer({
+  className,
+  isTablet,
+  showOverrides,
+  fitToViewSignal,
+  plane = 'XY',
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const webglCanvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -1851,7 +1899,7 @@ export function GCodeViewer({ className, isTablet, showOverrides, fitToViewSigna
   const simulationLastUiPublishRef = useRef(0)
   const simulationSourceLineRef = useRef<number | null>(null)
   const simulationStopTimerRef = useRef<number | null>(null)
-  const simulationToolPosRef = useRef<{ x: number; y: number; z: number } | null>(null)
+  const simulationToolPosRef = useRef<{ x: number; y: number; z: number; a?: number } | null>(null)
   const prevIsRunningRef = useRef(false)
   const prevModelRef = useRef<GCodeModel | null>(null)
   const [simulationPhase, setSimulationPhase] = useState<SimulationPhase>('idle')
@@ -2241,10 +2289,10 @@ export function GCodeViewer({ className, isTablet, showOverrides, fitToViewSigna
       if (seg.moveType !== 'feed' && !showRapidsRef.current) continue
       if (seg.tool != null && hiddenToolsRef.current.has(seg.tool)) continue
 
-      if (seg.moveType !== 'feed') {
-        const nonFeedColor = seg.moveType === 'rapid' ? RAPID_C : TRAVERSE_C
-        if (seg.i !== undefined) {
-          const arc = getArcGeometry(seg)
+  if (seg.moveType !== 'feed') {
+    const nonFeedColor = seg.moveType === 'rapid' ? RAPID_C : TRAVERSE_C
+    if (seg.i !== undefined) {
+      const arc = getArcGeometry(seg)
           const numSubs = Math.max(8, Math.min(64, Math.ceil(arc.sweep * arc.r * 4)))
           let from = getArcPoint(seg, arc, 0)
           for (let i = 0; i < numSubs; i++) {
@@ -2798,10 +2846,24 @@ export function GCodeViewer({ className, isTablet, showOverrides, fitToViewSigna
       const { w, h } = canvasLogicalSize()
       let bMinX: number, bMinY: number, bMaxX: number, bMaxY: number
       if (mdl) {
-        bMinX = mdl.bounds.minX
-        bMinY = mdl.bounds.minY
-        bMaxX = mdl.bounds.maxX
-        bMaxY = mdl.bounds.maxY
+        if (plane === 'both') {
+          // Fit both portals into the same coordinate area: XY uses (x,y),
+          // AZ uses (A,Z) mapped onto the same screen axes.
+          bMinX = Math.min(mdl.bounds.minX, mdl.bounds.minA)
+          bMaxX = Math.max(mdl.bounds.maxX, mdl.bounds.maxA)
+          bMinY = Math.min(mdl.bounds.minY, mdl.bounds.minZ)
+          bMaxY = Math.max(mdl.bounds.maxY, mdl.bounds.maxZ)
+        } else if (plane === 'AZ') {
+          bMinX = mdl.bounds.minA
+          bMaxX = mdl.bounds.maxA
+          bMinY = mdl.bounds.minZ
+          bMaxY = mdl.bounds.maxZ
+        } else {
+          bMinX = mdl.bounds.minX
+          bMinY = mdl.bounds.minY
+          bMaxX = mdl.bounds.maxX
+          bMaxY = mdl.bounds.maxY
+        }
       } else {
         const bed = getBedEnvelope(machineStore.controllerSettings, machineStore.status)
         if (!bed) return
@@ -3138,6 +3200,9 @@ export function GCodeViewer({ className, isTablet, showOverrides, fitToViewSigna
           const wpos = simulationRendering ? simulationToolPosRef.current : store.status.wpos
           if (!wpos) return
           drawToolPosition(ctx, t, wpos.x, wpos.y, running)
+          if (plane === 'both' || plane === 'AZ') {
+            drawToolPosition(ctx, t, wpos.a ?? 0, wpos.z, running, AZ_TOOL_COLOR, AZ_TOOL_GLOW)
+          }
         }
         return
       }
@@ -3175,10 +3240,49 @@ export function GCodeViewer({ className, isTablet, showOverrides, fitToViewSigna
       }
       ctx.setLineDash([])
 
+      // AZ portal: draw the same segments using (A, Z) mapped onto the shared
+      // coordinate area, in the AZ hue family. Overlaid on top of the XY curve.
+      if (plane === 'both' || plane === 'AZ') {
+        const azProgress = progress
+        if (mdl.segments.length <= LARGE_PROGRESS_OVERLAY_SEGMENT_LIMIT) {
+          ctx.globalAlpha = staleModelRef.current ? STALE_PREVIEW_ALPHA : 1
+          const currentSegment = azProgress ? segmentAt(segments, azProgress.segmentIndex) : null
+          const currentIsFeed = currentSegment?.moveType === 'feed'
+            && (currentSegment.tool == null || !hiddenToolsRef.current.has(currentSegment.tool))
+          for (let i = 0; i < segments.length; i++) {
+            const seg = segments.get(i)
+            if (seg.tool != null && hiddenToolsRef.current.has(seg.tool)) continue
+            const kind = segments.moveCode(i)
+            const isFeed = kind === MOVE_FEED
+            const isPastFeed = azProgress !== null && isFeed && i < azProgress.segmentIndex
+            const isCurrentFeed = azProgress !== null && i === azProgress.segmentIndex && currentIsFeed
+            const highlighted = isPastFeed || (isCurrentFeed && azProgress.fraction > 0)
+            const fraction = isCurrentFeed ? (azProgress.fraction > 0 ? azProgress.fraction : 1) : 1
+            if (isCurrentFeed) {
+              ctx.strokeStyle = kind === MOVE_RAPID ? AZ_RAPID_COLOR : kind === MOVE_TRAVERSE ? AZ_TRAVERSE_COLOR : AZ_CUT_COLOR_FG
+              ctx.lineWidth = kind === MOVE_RAPID ? 0.5 : 1
+              ctx.setLineDash(kind === MOVE_RAPID ? [4, 3] : kind === MOVE_TRAVERSE ? [2, 2] : [])
+              drawSegment(ctx, seg, t, 1, 'AZ')
+            }
+            ctx.strokeStyle = highlighted ? AZ_CUT_DONE : kind === MOVE_RAPID ? AZ_RAPID_COLOR : kind === MOVE_TRAVERSE ? AZ_TRAVERSE_COLOR : AZ_CUT_COLOR_FG
+            ctx.lineWidth = highlighted ? 1.5 : kind === MOVE_RAPID ? 0.5 : 1
+            ctx.setLineDash(highlighted ? [] : kind === MOVE_RAPID ? [4, 3] : kind === MOVE_TRAVERSE ? [2, 2] : [])
+            drawSegment(ctx, seg, t, fraction, 'AZ')
+          }
+          ctx.globalAlpha = 1
+          ctx.setLineDash([])
+        }
+      }
+
       if (showToolRef.current) {
         const wpos = simulationRendering ? simulationToolPosRef.current : store.status.wpos
         if (!wpos) return
+        // XY portal tool dot (X/Y).
         drawToolPosition(ctx, t, wpos.x, wpos.y, running)
+        // AZ portal tool dot (A/Z) in the same coordinate area.
+        if (plane === 'both' || plane === 'AZ') {
+          drawToolPosition(ctx, t, wpos.a ?? 0, wpos.z, running, AZ_TOOL_COLOR, AZ_TOOL_GLOW)
+        }
       }
     }
   }
@@ -3363,6 +3467,7 @@ export function GCodeViewer({ className, isTablet, showOverrides, fitToViewSigna
     status.wpos.x,
     status.wpos.y,
     status.wpos.z,
+    status.wpos.a,
     status.wco.x,
     status.wco.y,
     status.feed,

@@ -51,3 +51,39 @@ assert.deepEqual(end(['G0 X1', '(Tool T2 note X50 Y50', 'G0 Y1']), [2, 1, 1, 0])
 assert.deepEqual(end(['G0 Y2 (a (b) X5', 'G0 Y1 (c X9']), [2, 5, 1, 0])
 
 console.log('gcode parser tests passed')
+
+// A axis: parsed like X/Y/Z and present on every segment.
+{
+  const model = parseGCode(['G21 G90 G17', 'G0 X0 Y0 Z0 A0', 'G1 X10 Y20 Z5 A30 F100', 'G1 X10 Y20 Z5 A10'].join('\n'))
+  const segs = model.segments
+  assert.equal(segs.length, 3)
+  assert.equal(segs.get(0).a0, 0)
+  assert.equal(segs.get(0).a1, 0)
+  assert.equal(segs.get(1).a0, 0)
+  assert.equal(segs.get(1).a1, 30)
+  assert.equal(segs.get(2).a0, 30)
+  assert.equal(segs.get(2).a1, 10)
+  assert.equal(model.bounds.minA, 0)
+  assert.equal(model.bounds.maxA, 30)
+}
+
+// A-only moves are kept and bounded.
+{
+  const model = parseGCode(['G21 G90', 'G0 X0 Y0 Z0 A0', 'G1 A10 F100', 'G1 X5 A20 F100'].join('\n'))
+  const segs = model.segments
+  assert.equal(segs.length, 3)
+  assert.deepEqual([segs.get(1).x0, segs.get(1).y0, segs.get(1).z0, segs.get(1).a0], [0, 0, 0, 0])
+  assert.deepEqual([segs.get(1).x1, segs.get(1).y1, segs.get(1).z1, segs.get(1).a1], [0, 0, 0, 10])
+  assert.deepEqual([segs.get(2).x1, segs.get(2).y1, segs.get(2).z1, segs.get(2).a1], [5, 0, 0, 20])
+  assert.equal(model.bounds.minA, 0)
+  assert.equal(model.bounds.maxA, 20)
+}
+
+// Incremental A moves accumulate like any other axis.
+{
+  const model = parseGCode(['G91', 'G1 A5 F100', 'G1 A-2'].join('\n'))
+  const segs = model.segments
+  assert.equal(segs.length, 2)
+  assert.equal(segs.get(0).a1, 5)
+  assert.equal(segs.get(1).a1, 3)
+}
