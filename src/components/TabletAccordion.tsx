@@ -157,7 +157,7 @@ export function TabletAccordion({
               </div>
               <div className="flex-1 min-h-0 overflow-hidden">
                 <div className={`h-full flex flex-col gap-3 p-3 overflow-y-auto ${tabletTab !== 'viewer' ? 'hidden' : ''}`}>
-                  <GCodeViewer className="flex-1 min-h-[300px]" isTablet fitToViewSignal={expanded === 'visualizer'} />
+                  <GCodeViewer className="flex-1 min-h-[300px]" isTablet plane="both" fitToViewSignal={expanded === 'visualizer'} />
                 </div>
                 {!isPortrait && tabletTab === 'files' && <FileManager isTablet />}
                 {tabletTab === 'macros' && <Macros isTablet />}

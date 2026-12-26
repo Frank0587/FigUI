@@ -72,6 +72,7 @@ export function TabletTabbedPanel({
             <GCodeViewer
               className={fills ? 'flex-1 min-h-0' : 'min-h-[55vh]'}
               isTablet
+              plane="both"
               fitToViewSignal={fitToViewSignal}
             />
           </div>
